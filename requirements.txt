@@ -1,29 +1,10 @@
-# CallScribe pinned dependencies (Python >= 3.11)
-# Versions checked against PyPI metadata for Python 3.11 compatibility.
+# CallScribe lean runtime dependencies for Streamlit Community Cloud (Python >= 3.11)
+# Kept minimal (no torch/transformers) to stay comfortably within the 690 MB free RAM floor.
+# Versions verified against PyPI metadata.
 
-# Core model, tokenizer & offline CPU inference
+streamlit==1.69.0
 ctranslate2==4.9.5
-transformers==5.27.1
-tokenizers==0.23.3
 sentencepiece==0.2.3
 protobuf==7.37.1
-safetensors==0.8.0
-huggingface-hub==2.8.0
 numpy==2.4.6
 PyYAML==6.0.5
-tqdm==4.70.2
-
-# Training & vocabulary pruning (e.g. free T4 GPU / Colab)
-# Note: on Colab T4, match the CUDA runtime if installing torch separately.
-torch==2.16.0
-datasets==5.2.0
-accelerate==1.16.0
-scipy==1.17.1
-
-# Evaluation
-evaluate==0.4.6
-rouge-score==0.1.2
-sacrebleu==2.6.0
-
-# Testing
-pytest==9.2.0

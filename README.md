@@ -20,9 +20,11 @@ Given a call transcript, CallScribe generates a structured **English** output wi
 
 ## Hard Constraints
 
+- **Budget:** **\$0** (free tiers only; no paid APIs or billing).
 - **Model footprint:** Full model folder (weights, tokenizer, and config) strictly **under 100 MB** (`< 100,000,000` bytes).
 - **Inference target:** **CPU-only** inference.
 - **Offline runtime:** **No network calls** at inference time.
+- **Deployment target:** **Streamlit** app on **Streamlit Community Cloud** (free tier: **690 MB–2.7 GB RAM**, 0.078–2 CPU cores, up to 50 GB storage). Keep runtime deployment deps lean (no `torch`/`transformers` at inference time) so the app and `< 100 MB` CTranslate2 `int8` model stay comfortably inside the 690 MB RAM floor.
 
 ## Planned Approach
 
@@ -42,7 +44,8 @@ CallScribe/
 │   └── final/               # Final CTranslate2 int8 model, tokenizer, and config (<100 MB, Git LFS)
 ├── notebooks/               # T4 GPU fine-tuning and export notebooks
 ├── scripts/
-│   └── check_model_size.py  # Measures model folder size and fails at >= 100 MB
+│   ├── check_model_size.py  # Measures model folder size and fails at >= 100 MB
+│   └── generate_data.py     # Resumable free-tier Gemini 3.1 Flash-Lite generator
 ├── src/
 │   └── callscribe/          # Core package (output schema, inference, utilities)
 │       ├── __init__.py
@@ -50,7 +53,9 @@ CallScribe/
 ├── tests/                   # Automated tests
 ├── .gitattributes           # Git LFS tracking rules for final model weights
 ├── .gitignore               # Excludes secrets, checkpoints, large datasets, caches
-└── requirements.txt         # Pinned Python dependencies
+├── .env.example             # Empty GEMINI_API_KEY template (.env is gitignored)
+├── requirements.txt         # Lean runtime deps for Streamlit Community Cloud
+└── requirements-train.txt   # Data, pruning, training, evaluation, and test deps
 ```
 
 ## Quick Checks
