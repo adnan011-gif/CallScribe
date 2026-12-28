@@ -1,0 +1,86 @@
+{
+  "orig_vocab_size": 250100,
+  "pruned_vocab_size": 32000,
+  "subsets": {
+    "english": {
+      "orig": {
+        "words": 69,
+        "tokens": 115,
+        "tokens_per_word": 1.667,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      },
+      "pruned": {
+        "words": 69,
+        "tokens": 126,
+        "tokens_per_word": 1.826,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      }
+    },
+    "hindi": {
+      "orig": {
+        "words": 81,
+        "tokens": 186,
+        "tokens_per_word": 2.296,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      },
+      "pruned": {
+        "words": 81,
+        "tokens": 194,
+        "tokens_per_word": 2.395,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      }
+    },
+    "hinglish": {
+      "orig": {
+        "words": 79,
+        "tokens": 125,
+        "tokens_per_word": 1.582,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      },
+      "pruned": {
+        "words": 79,
+        "tokens": 143,
+        "tokens_per_word": 1.81,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      }
+    },
+    "names_numbers_rupee": {
+      "orig": {
+        "words": 24,
+        "tokens": 80,
+        "tokens_per_word": 3.333,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      },
+      "pruned": {
+        "words": 24,
+        "tokens": 96,
+        "tokens_per_word": 4.0,
+        "unk_tokens": 0,
+        "unk_rate_pct": 0.0,
+        "byte_tokens": 0,
+        "byte_fallback_pct": 0.0
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "input": "data/generated/callscribe_5000.jsonl",
+  "total_records": 3960,
+  "train": {
+    "count": 2751,
+    "unique_scenarios": 42,
+    "domains": {
+      "banking": 638,
+      "broadband": 530,
+      "e-commerce": 510,
+      "insurance": 539,
+      "telecom": 534
+    },
+    "languages": {
+      "english": 868,
+      "hindi": 782,
+      "hinglish": 1101
+    },
+    "statuses": {
+      "Escalated": 991,
+      "Pending": 855,
+      "Resolved": 905
+    }
+  },
+  "val": {
+    "count": 597,
+    "unique_scenarios": 9,
+    "domains": {
+      "banking": 65,
+      "broadband": 136,
+      "e-commerce": 136,
+      "insurance": 132,
+      "telecom": 128
+    },
+    "languages": {
+      "english": 184,
+      "hindi": 167,
+      "hinglish": 246
+    },
+    "statuses": {
+      "Escalated": 136,
+      "Pending": 197,
+      "Resolved": 264
+    }
+  },
+  "test": {
+    "count": 612,
+    "unique_scenarios": 9,
+    "domains": {
+      "banking": 66,
+      "broadband": 136,
+      "e-commerce": 136,
+      "insurance": 137,
+      "telecom": 137
+    },
+    "languages": {
+      "english": 208,
+      "hindi": 163,
+      "hinglish": 241
+    },
+    "statuses": {
+      "Escalated": 203,
+      "Pending": 273,
+      "Resolved": 136
+    }
+  },
+  "cross_split_checks": {
+    "scenario_overlap_count": 0,
+    "exact_cross_split_dups": 0,
+    "shingle_k": 5,
+    "near_dup_threshold": 0.5,
+    "max_cross_split_jaccard": 0.1096,
+    "near_dup_count": 0,
+    "top_near_dups": []
+  }
+}

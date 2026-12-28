@@ -16,6 +16,7 @@ huggingface/token
 data/raw/
 data/processed/
 data/cache/
+data/splits/*.jsonl
 *.parquet
 *.arrow
 *.tar
