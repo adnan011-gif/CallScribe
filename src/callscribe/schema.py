@@ -23,13 +23,15 @@ DEFAULT_NEXT_STEPS = "None"
 STATUS_RULES: dict[str, str] = {
     "Resolved": "Fixed during the call.",
     "Escalated": (
-        "Any case handed or raised to another team, senior, or partner, "
-        "even if it is also pending."
+        "Any case handed or raised to another team, senior, or partner "
+        "(including logistics), even if it is also pending."
     ),
     "Pending": (
         "Open with no handover. A ticket that stays with the same support team is Pending."
     ),
 }
+
+SENTIMENT_RULE = "Customer's feeling at the END of the call: Positive, Neutral, or Negative."
 
 
 @dataclass(frozen=True)
