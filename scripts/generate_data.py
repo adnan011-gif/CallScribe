@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import threading
 import time
 from typing import Any, Callable, Sequence
 import urllib.error
@@ -49,6 +51,9 @@ FREE_TIER_TPM = 250_000
 FREE_TIER_RPD = 500
 DEFAULT_MIN_INTERVAL_SECONDS = 4.5  # ~13.3 RPM ceiling (under confirmed 15 RPM free-tier limit)
 DEFAULT_MAX_RETRIES = 3
+DEFAULT_TIMEOUT_SECONDS = 300.0
+DEFAULT_MAX_WORKERS = 3
+MAX_ALLOWED_WORKERS = 3
 API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_ENV_FILE = ROOT / ".env"
 
@@ -68,39 +73,42 @@ LENGTH_GUIDANCE: dict[str, str] = {
 
 LANGUAGE_GUIDANCE: dict[str, str] = {
     "english": "Natural Indian-English call center conversation in Latin script.",
-    "hindi": "Natural Hindi call center conversation written in Devanagari script (use Agent:/Customer: labels in English).",
+    "hindi": (
+        "Everyday spoken Hindi written in Devanagari script with natural common English words "
+        "(e.g., ऑर्डर, रिचार्ज, अकाउंट, कार्ड, टिकट, नेटवर्क, बैलेंस, ईमेल — avoid stiff textbook Hindi). "
+        "Keep speaker labels as 'Agent:' and 'Customer:'."
+    ),
     "hinglish": "Natural code-switched Hinglish (Hindi + English mixed in Latin script, realistic Indian call center speech).",
 }
 
-# Hand-balanced 20-sample review plan: 4 batches x 5 calls = 20 samples.
+# Hand-balanced 20-sample review plan: 2 batches x 10 calls (or 4 x 5).
 # Covers all 5 domains (4 each), 3 languages (6 EN, 6 HI, 8 Hinglish = 30/30/40%),
-# all 3 statuses (7 Resolved, 7 Pending, 6 Escalated), all 3 sentiments (6/7/7),
+# all 3 statuses (7 Resolved, 7 Pending, 6 Escalated), all 3 sentiments,
 # and all 3 length buckets.
+# Pending scenarios explicitly avoid any handover to another team, senior, or partner.
 REVIEW_SCENARIO_SEEDS: tuple[tuple[str, str, str, str, str, str], ...] = (
-    # Batch 1
-    ("telecom", "english", "Resolved", "Positive", "short", "Prepaid recharge succeeded late and data pack activated after refresh"),
+    # Group 1
+    ("telecom", "english", "Resolved", "Positive", "short", "Prepaid recharge delayed; same agent refreshed line and data worked live"),
     ("banking", "hindi", "Escalated", "Negative", "medium", "Unauthorized card transaction reported; card blocked and handed to fraud team"),
-    ("e-commerce", "hinglish", "Pending", "Neutral", "medium", "Delayed parcel delivery; courier pickup confirmed but ETA awaits carrier update"),
-    ("broadband", "english", "Resolved", "Neutral", "long", "Intermittent Wi-Fi drops fixed after ONT reboot and channel change"),
-    ("insurance", "hinglish", "Escalated", "Negative", "long", "Cashless hospital claim pre-auth rejected; forwarded to senior claims desk"),
-    # Batch 2
-    ("telecom", "hindi", "Pending", "Negative", "short", "SIM swap KYC verification pending branch document check"),
-    ("banking", "hinglish", "Resolved", "Positive", "medium", "Netbanking beneficiary limit updated and confirmed live during call"),
-    ("e-commerce", "english", "Escalated", "Negative", "medium", "Wrong electronic item delivered; refund policy exception routed to supervisor"),
-    ("broadband", "hindi", "Pending", "Neutral", "short", "New fiber relocation requested; field engineer visit slot not yet confirmed"),
-    ("insurance", "english", "Resolved", "Positive", "medium", "Policy renewal receipt resent to registered email and received"),
-    # Batch 3
-    ("telecom", "hinglish", "Escalated", "Negative", "long", "Postpaid roaming overcharge dispute sent to billing audit team"),
-    ("banking", "english", "Pending", "Neutral", "short", "Home loan NOC requested after closure; awaiting back-office clearance"),
-    ("e-commerce", "hindi", "Resolved", "Positive", "medium", "Coupon discount missing at checkout; difference refunded as wallet credit"),
+    ("e-commerce", "hinglish", "Pending", "Neutral", "medium", "Delayed parcel delivery; same support team created internal follow-up ticket, NO handover to courier or senior yet"),
+    ("broadband", "english", "Resolved", "Neutral", "long", "Intermittent Wi-Fi drops fixed on call after ONT reboot and Wi-Fi channel change"),
+    ("insurance", "hinglish", "Escalated", "Negative", "long", "Cashless hospital claim pre-auth rejected; raised to senior claims desk"),
+    ("telecom", "hindi", "Pending", "Negative", "short", "SIM swap KYC incomplete; waiting for customer to submit address proof at store, NO team handover"),
+    ("banking", "hinglish", "Resolved", "Positive", "medium", "Netbanking transfer limit updated and confirmed active during the call (no OTP/PIN asked by agent)"),
+    ("e-commerce", "english", "Escalated", "Negative", "medium", "Wrong electronic item delivered; return policy exception handed to supervisor"),
+    ("broadband", "hindi", "Pending", "Neutral", "short", "Fiber relocation requested; waiting on customer to confirm preferred date, NO handover to engineer yet"),
+    ("insurance", "english", "Resolved", "Positive", "medium", "Policy renewal receipt resent to registered email and customer confirmed receipt on call"),
+    # Group 2
+    ("telecom", "hinglish", "Escalated", "Negative", "long", "Postpaid roaming overcharge dispute raised to billing audit team"),
+    ("banking", "english", "Pending", "Neutral", "short", "Home loan NOC requested; waiting for customer to upload final closure letter, same support team owns ticket"),
+    ("e-commerce", "hindi", "Resolved", "Positive", "medium", "Coupon discount missing at checkout; difference credited to wallet immediately on call"),
     ("broadband", "hinglish", "Escalated", "Negative", "medium", "Fiber line cut after roadwork; escalated to regional NOC repair team"),
-    ("insurance", "hindi", "Pending", "Negative", "long", "Motor claim surveyor report delayed; customer waiting for repair approval"),
-    # Batch 4
-    ("telecom", "hinglish", "Pending", "Neutral", "medium", "Number portability request stuck awaiting donor operator validation"),
-    ("banking", "hinglish", "Resolved", "Positive", "short", "UPI PIN reset steps guided and test balance check succeeded"),
-    ("e-commerce", "hinglish", "Resolved", "Neutral", "long", "Order cancellation completed before dispatch and refund initiated"),
-    ("broadband", "english", "Pending", "Negative", "long", "Plan downgrade billed at old rate; adjustment awaits next billing cycle"),
-    ("insurance", "hindi", "Escalated", "Neutral", "short", "Nominee name correction escalated to underwriting team for verification"),
+    ("insurance", "hindi", "Pending", "Negative", "long", "Motor claim waiting for customer to upload two remaining bumper photos; NO team handover"),
+    ("telecom", "hinglish", "Pending", "Neutral", "medium", "Number portability request waiting for customer to send UPC SMS from their phone; NO team handover"),
+    ("banking", "hinglish", "Resolved", "Positive", "short", "Customer guided to reset UPI PIN inside official app themselves (agent NEVER asks for PIN/OTP/password)"),
+    ("e-commerce", "hinglish", "Resolved", "Neutral", "long", "Order cancelled before dispatch and confirmation message received during the call"),
+    ("broadband", "english", "Pending", "Negative", "long", "Plan downgrade billing check kept open with same support team awaiting tomorrow's invoice run, NO handover"),
+    ("insurance", "hindi", "Escalated", "Neutral", "short", "Nominee name correction raised to underwriting team for verification"),
 )
 
 
@@ -128,6 +136,8 @@ class CallSpec:
     customer_sentiment: str
     length_bucket: str
     scenario: str
+    include_noise: bool = True
+    use_full_fake_id: bool = False
 
 
 class QuotaExhaustedError(RuntimeError):
@@ -150,6 +160,10 @@ def build_specs_from_seeds(
     specs: list[CallSpec] = []
     for idx, (domain, lang, status, sentiment, length, scenario) in enumerate(seeds, start=1):
         batch_id = (idx - 1) // batch_size + 1
+        # Mark 70% of calls (>= 60%) for explicit fillers, interruptions, self-corrections & ASR errors.
+        include_noise = (idx % 10) not in (3, 7, 9)
+        # Mix full (fake) IDs (~40%) and masked IDs (~60%).
+        use_full_fake_id = (idx % 5) in (1, 4)
         specs.append(
             CallSpec(
                 sample_id=f"{prefix}_{idx:03d}",
@@ -160,13 +174,15 @@ def build_specs_from_seeds(
                 customer_sentiment=sentiment,
                 length_bucket=length,
                 scenario=scenario,
+                include_noise=include_noise,
+                use_full_fake_id=use_full_fake_id,
             )
         )
     return specs
 
 
-def build_review_specs() -> list[CallSpec]:
-    return build_specs_from_seeds(REVIEW_SCENARIO_SEEDS, prefix="review", batch_size=DEFAULT_BATCH_SIZE)
+def build_review_specs(batch_size: int = 10, prefix: str = "review_v2") -> list[CallSpec]:
+    return build_specs_from_seeds(REVIEW_SCENARIO_SEEDS, prefix=prefix, batch_size=batch_size)
 
 
 def build_test10_specs() -> list[CallSpec]:
@@ -217,6 +233,18 @@ def build_response_schema() -> dict[str, Any]:
 def build_prompt(batch: Sequence[CallSpec]) -> str:
     items = []
     for spec in batch:
+        noise_rule = (
+            "REQUIRED on this call: include fillers ('uh', 'um', 'haan', 'accha', 'matlab', 'actually', 'एक सेकंड'), "
+            "at least one interruption ('--' / overlapping restart), one self-correction (e.g. correcting a date, digit, or word), "
+            "and 1-2 realistic ASR-style errors (homophones, minor mishearing, dropped punctuation, or split/merged word)."
+            if spec.include_noise
+            else "Keep this call cleaner with light natural conversational pacing (1-2 mild fillers allowed)."
+        )
+        id_rule = (
+            "Include at least one full clearly fake alphanumeric ID (e.g., ORD-78241905, TKT-2026-4198, POL-99104823)."
+            if spec.use_full_fake_id
+            else "Use masked identifiers for sensitive account/card/phone numbers (e.g., ****4821, XXXX-9034)."
+        )
         items.append(
             {
                 "sample_id": spec.sample_id,
@@ -226,6 +254,8 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
                 "target_call_status": spec.call_status,
                 "target_customer_sentiment": spec.customer_sentiment,
                 "length_rule": LENGTH_GUIDANCE[spec.length_bucket],
+                "speech_noise_rule": noise_rule,
+                "identifier_rule": id_rule,
                 "scenario_hint": spec.scenario,
             }
         )
@@ -238,22 +268,25 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
         "domain, language, customer_sentiment, and call_status.\n\n"
         "Transcript rules:\n"
         "- Format every turn on its own line (separated by an actual newline character) starting with 'Agent:' or 'Customer:'. Never put multiple turns on one line.\n"
-        "- Use realistic Indian names/contexts (never real PII, real phone numbers, or real card numbers; use masked tokens like ****1234).\n"
-        "- Include natural speech artifacts: fillers ('uh', 'um', 'haan', 'matlab', 'actually', 'एक सेकंड'), "
-        "mild interruptions ('--' / overlapping restarts), and occasional realistic ASR-style errors "
-        "(homophones, slight mishearings, dropped punctuation, broken words).\n"
-        "- Vary wording, openings, pacing, and outcomes across calls.\n"
-        "- For 'hindi', write dialogue in Devanagari script.\n"
+        "- SECURITY RULE: Agents NEVER ask customers to read, share, tell, send, or verify OTPs, PINs, passwords, or CVVs. "
+        "If authentication/reset is needed, have the customer complete it themselves in the official app/IVR or verify non-secret info (name, registered email, order ID, city, date of birth).\n"
+        "- Vary names widely across calls (avoid repeating Rohan/Priya/Rahul), plus vary IDs, amounts (INR), and dates. Never use real PII.\n"
+        "- Follow each item's identifier_rule (some full fake order/ticket/policy IDs, some masked).\n"
+        "- Follow each item's speech_noise_rule strictly. At least 60% of calls must sound authentically messy with fillers, interruptions, self-corrections, and ASR-style errors.\n"
+        "- For 'hindi', use everyday spoken Hindi in Devanagari with common English loanwords (avoid stiff formal Hindi).\n"
         "- For 'hinglish', mix Hindi and English naturally in Latin script.\n"
         "- For 'english', write natural Indian English.\n\n"
         "English wrap-up note rules:\n"
         "- ALL 7 note fields must be written in clear English, even when the transcript is Hindi or Hinglish.\n"
-        "- Use ONLY facts explicitly stated in the transcript; never invent IDs, amounts, dates, or promises.\n"
-        "- call_summary: 2-3 complete sentences.\n"
-        "- resolution: exact fix achieved on the call, or 'Not yet resolved' if unresolved.\n"
-        "- next_steps: follow-up actions mentioned on the call, or 'None' if none remain.\n"
-        "- Status rules:\n"
-        f"{status_lines}\n\n"
+        "- STRICT GROUNDING: Every single claim in the notes must be explicitly present in the transcript. "
+        "Do NOT turn future promises ('I will', 'we will send', 'ticket will be raised') into completed actions ('done', 'sent', 'raised', 'resolved').\n"
+        "- call_summary: 2-3 complete sentences, grounded strictly in transcript facts.\n"
+        "- resolution: ONLY what was actually completed/fixed during the call, or 'Not yet resolved' if unresolved.\n"
+        "- next_steps: Keep the exact stated owner (e.g., Customer, Agent, Fraud team, Billing audit team) and stated timeline from the transcript, or 'None' if none remain.\n"
+        "- STATUS RULES (strictly obey):\n"
+        f"{status_lines}\n"
+        "- IMPORTANT: If an agent transfers, raises, forwards, or hands a ticket/case to ANY other team, senior, supervisor, partner, courier, NOC, fraud, audit, or underwriting desk — the call_status MUST be 'Escalated', even if it is also pending! "
+        "Use 'Pending' ONLY when the case stays open with NO handover (e.g., waiting on the customer or the same support team).\n\n"
         "Items to generate:\n"
         f"{json.dumps(items, ensure_ascii=False, indent=2)}"
     )
@@ -427,11 +460,76 @@ def resolve_api_key(env_path: Path = DEFAULT_ENV_FILE) -> str | None:
     return key.strip() if key and key.strip() else None
 
 
+_SECRET_WORD_RE = re.compile(
+    r"\b(otp|o\.t\.p|pin|password|passcode|cvv|mpin|upi\s*pin)\b|ओटीपी|पिन|पासवर्ड|सीवीवी",
+    re.IGNORECASE,
+)
+_ASK_VERB_RE = re.compile(
+    r"\b(share|tell|give|read|provide|confirm|send|enter|batao|bataye|batayein|bata\s*dijiye|bata\s*do|bhejo|bhej\s*dijiye|de\s*dijiye)\b|"
+    r"बता|बताइए|बताएँ|दीजिए|भेज|शेयर",
+    re.IGNORECASE,
+)
+_NEGATED_SHARE_RE = re.compile(
+    r"\b(never|don'?t|do\s+not|mat|kabhi\s+nahi|not\s+ask|won'?t\s+ask|cannot\s+ask|yourself|app\s+mein)\b|"
+    r"मत|कभी\s+नहीं|खुद|नहीं\s+मांग|नहीं\s+माँग",
+    re.IGNORECASE,
+)
+_HANDOVER_RE = re.compile(
+    r"\b(escalat\w*|hand(?:ed|ing)?\s+over|transfer(?:red|ring)?\s+(?:you|this|the\s+call|the\s+case|to)|"
+    r"forward(?:ed|ing)?\s+(?:this|your|the|to)|raised?\s+(?:an?\s+)?(?:internal\s+)?escalation|"
+    r"routed?\s+to|assigned?\s+to\s+(?:the\s+)?(?:senior|supervisor|fraud|audit|noc|billing|claims|underwriting|grievance|courier|partner)|"
+    r"fraud\s+(?:team|department|desk)|billing\s+audit|regional\s+noc|senior\s+(?:team|claims|desk|support|manager)|"
+    r"underwriting\s+team|grievance\s+(?:team|desk)|courier\s+partner|supervisor|network\s+team|rf\s+team|medical\s+audit)\b|"
+    r"ट्रांसफर|फॉरवर्ड|एस्केलेट|फ्रॉड\s+(?:विभाग|टीम)|वरिष्ठ|दूसरी\s+टीम|अंडरराइटिंग",
+    re.IGNORECASE,
+)
+_NEGATED_HANDOVER_RE = re.compile(
+    r"\b(no\s+(?:team\s+)?handover|without\s+handover|not\s+escalat\w*|no\s+escalation|same\s+(?:support\s+)?team)\b",
+    re.IGNORECASE,
+)
+
+
+def flag_record_for_review(record: dict[str, Any]) -> list[str]:
+    """Return non-fatal review warnings for OTP/PIN asks and likely status mismatches."""
+    flags: list[str] = []
+    transcript = record.get("transcript", "")
+    status = record.get("call_status", "")
+    resolution = record.get("resolution", "")
+    action_taken = record.get("action_taken", "")
+
+    agent_lines = [
+        line.strip()
+        for line in transcript.splitlines()
+        if line.strip().startswith("Agent:")
+    ]
+    for line in agent_lines:
+        if _SECRET_WORD_RE.search(line) and _ASK_VERB_RE.search(line):
+            if not _NEGATED_SHARE_RE.search(line):
+                flags.append(f"possible OTP/PIN/password request in agent turn: {line[:120]!r}")
+                break
+
+    combined_notes = f"{transcript}\n{action_taken}\n{resolution}"
+    has_handover = False
+    for sentence in re.split(r"[\n.!?]+", combined_notes):
+        if _HANDOVER_RE.search(sentence) and not _NEGATED_HANDOVER_RE.search(sentence):
+            has_handover = True
+            break
+
+    if status == "Pending" and has_handover:
+        flags.append("likely status mismatch: 'Pending' but handover/escalation language detected")
+    if status == "Escalated" and not has_handover:
+        flags.append("likely status mismatch: 'Escalated' but no clear handover/escalation language detected")
+    if status == "Resolved" and resolution.strip().lower() == "not yet resolved":
+        flags.append("likely status mismatch: 'Resolved' but resolution is 'Not yet resolved'")
+
+    return flags
+
+
 def call_gemini_generate(
     api_key: str,
     model: str,
     prompt: str,
-    timeout: float = 180.0,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, int]]:
     url = f"{API_BASE}/{model}:generateContent"
     payload = {
@@ -562,6 +660,7 @@ def check_jsonl_file(path: Path) -> int:
         return EXIT_ERROR
 
     all_errors: list[str] = []
+    review_flags: list[str] = []
     seen_ids: set[str] = set()
     for idx, rec in enumerate(records, start=1):
         sid = rec.get("sample_id")
@@ -571,8 +670,17 @@ def check_jsonl_file(path: Path) -> int:
             seen_ids.add(sid)
         for err in validate_record(rec):
             all_errors.append(f"record #{idx} ({sid}): {err}")
+        for flag in flag_record_for_review(rec):
+            review_flags.append(f"record #{idx} ({sid}): {flag}")
 
     print(summarize_records(records))
+    if review_flags:
+        print(f"REVIEW FLAGS ({len(review_flags)}):")
+        for flag in review_flags:
+            print(f"  ! {flag}")
+    else:
+        print("REVIEW FLAGS (0): none detected.")
+
     if all_errors:
         print(f"FAIL: {len(all_errors)} validation error(s):", file=sys.stderr)
         for err in all_errors[:50]:
@@ -583,6 +691,26 @@ def check_jsonl_file(path: Path) -> int:
     return EXIT_OK
 
 
+class _RateLimiter:
+    """Thread-safe minimum-interval limiter shared across concurrent workers."""
+
+    def __init__(self, min_interval_seconds: float, sleeper: Callable[[float], None] = time.sleep) -> None:
+        self._min_interval = max(0.0, min_interval_seconds)
+        self._sleeper = sleeper
+        self._lock = threading.Lock()
+        self._next_allowed = 0.0
+
+    def wait(self) -> None:
+        if self._min_interval <= 0:
+            return
+        with self._lock:
+            now = time.monotonic()
+            sleep_for = max(0.0, self._next_allowed - now)
+            self._next_allowed = max(now, self._next_allowed) + self._min_interval
+        if sleep_for > 0:
+            self._sleeper(sleep_for)
+
+
 def run_generation(
     specs: Sequence[CallSpec],
     output_path: Path,
@@ -591,23 +719,35 @@ def run_generation(
     batch_size: int = DEFAULT_BATCH_SIZE,
     min_interval_seconds: float = DEFAULT_MIN_INTERVAL_SECONDS,
     max_retries: int = DEFAULT_MAX_RETRIES,
+    max_workers: int = DEFAULT_MAX_WORKERS,
     caller: Callable[[str, str, str], tuple[list[dict[str, Any]], dict[str, str], dict[str, int]]] | None = None,
     sleeper: Callable[[float], None] = time.sleep,
 ) -> int:
-    api_call = caller or (lambda k, m, p: call_gemini_generate(k, m, p))
+    if max_workers < 1 or max_workers > MAX_ALLOWED_WORKERS:
+        print(
+            f"FAIL: --max-workers must be between 1 and {MAX_ALLOWED_WORKERS}, got {max_workers}.",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
+
+    api_call = caller or (lambda k, m, p: call_gemini_generate(k, m, p, timeout=DEFAULT_TIMEOUT_SECONDS))
     existing = load_existing_records(output_path)
     done_ids = {r["sample_id"] for r in existing if isinstance(r.get("sample_id"), str)}
 
     pending = [spec for spec in specs if spec.sample_id not in done_ids]
     print(
         f"Plan: {len(specs)} total | {len(done_ids)} already saved | {len(pending)} remaining "
-        f"| batch_size={batch_size} | model={model}"
+        f"| batch_size={batch_size} | max_workers={max_workers} | timeout={DEFAULT_TIMEOUT_SECONDS:.0f}s | model={model}"
     )
     if not pending:
         return check_jsonl_file(output_path)
 
     batches = chunk_specs(pending, batch_size)
-    last_request_at = 0.0
+    limiter = _RateLimiter(min_interval_seconds, sleeper=sleeper)
+    state_lock = threading.Lock()
+    stop_event = threading.Event()
+    quota_hit = threading.Event()
+    hard_error = threading.Event()
     total_saved = len(done_ids)
     requests_made = 0
     usage_totals = {
@@ -617,60 +757,79 @@ def run_generation(
         "total_tokens": 0,
     }
 
-    for b_idx, batch in enumerate(batches, start=1):
-        elapsed = time.monotonic() - last_request_at
-        if last_request_at > 0 and elapsed < min_interval_seconds:
-            sleeper(min_interval_seconds - elapsed)
+    def process_batch(b_idx: int, batch: list[CallSpec]) -> None:
+        nonlocal total_saved, requests_made
+        if stop_event.is_set():
+            return
 
         prompt = build_prompt(batch)
         spec_by_id = {s.sample_id: s for s in batch}
-        print(f"[Batch {b_idx}/{len(batches)}] Requesting {len(batch)} call(s): {[s.sample_id for s in batch]}")
+        print(
+            f"[Batch {b_idx}/{len(batches)}] Requesting {len(batch)} call(s): {[s.sample_id for s in batch]}",
+            flush=True,
+        )
 
         response_items: list[dict[str, Any]] | None = None
         for attempt in range(1, max_retries + 1):
-            last_request_at = time.monotonic()
+            if stop_event.is_set():
+                return
+            limiter.wait()
+            if stop_event.is_set():
+                return
             try:
                 response_items, rl_headers, usage = api_call(api_key, model, prompt)
-                requests_made += 1
-                for k in usage_totals:
-                    usage_totals[k] += int(usage.get(k, 0))
+                with state_lock:
+                    requests_made += 1
+                    for k in usage_totals:
+                        usage_totals[k] += int(usage.get(k, 0))
                 print(
-                    f"  Usage: prompt={usage.get('prompt_tokens', 0):,}, "
+                    f"  [Batch {b_idx}] Usage: prompt={usage.get('prompt_tokens', 0):,}, "
                     f"output={usage.get('output_tokens', 0):,}, "
                     f"thoughts={usage.get('thoughts_tokens', 0):,}, "
-                    f"total={usage.get('total_tokens', 0):,}"
+                    f"total={usage.get('total_tokens', 0):,}",
+                    flush=True,
                 )
                 if rl_headers:
-                    print(f"  Rate-limit headers: {rl_headers}")
+                    print(f"  [Batch {b_idx}] Rate-limit headers: {rl_headers}", flush=True)
                 break
             except QuotaExhaustedError as exc:
-                print(
-                    f"STOP: Free-tier quota exhausted or billing required. "
-                    f"Progress saved ({total_saved}/{len(specs)} records in {output_path}).\n"
-                    f"  Details: {exc}\n"
-                    f"  Re-run the same command after quota resets to resume.",
-                    file=sys.stderr,
-                )
-                if requests_made > 0:
-                    print(format_usage_summary(usage_totals, requests_made, batch_size))
-                return EXIT_QUOTA_STOP
+                quota_hit.set()
+                stop_event.set()
+                with state_lock:
+                    print(
+                        f"STOP: Free-tier quota exhausted or billing required. "
+                        f"Progress saved ({total_saved}/{len(specs)} records in {output_path}).\n"
+                        f"  Details: {exc}\n"
+                        f"  Re-run the same command after quota resets to resume.",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                return
             except TransientAPIError as exc:
                 if attempt >= max_retries:
-                    print(
-                        f"STOP: Exhausted {max_retries} retries on transient error. "
-                        f"Progress saved ({total_saved}/{len(specs)} records in {output_path}).\n"
-                        f"  Details: {exc}",
-                        file=sys.stderr,
-                    )
-                    if requests_made > 0:
-                        print(format_usage_summary(usage_totals, requests_made, batch_size))
-                    return EXIT_QUOTA_STOP if "429" in str(exc) else EXIT_ERROR
+                    if "429" in str(exc):
+                        quota_hit.set()
+                    else:
+                        hard_error.set()
+                    stop_event.set()
+                    with state_lock:
+                        print(
+                            f"STOP: Exhausted {max_retries} retries on transient error in batch {b_idx}. "
+                            f"Progress saved ({total_saved}/{len(specs)} records in {output_path}).\n"
+                            f"  Details: {exc}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                    return
                 wait_s = exc.retry_after if exc.retry_after is not None else (15.0 * attempt)
-                print(f"  Transient error (attempt {attempt}/{max_retries}): {exc}; sleeping {wait_s:.1f}s")
+                print(
+                    f"  [Batch {b_idx}] Transient error (attempt {attempt}/{max_retries}): {exc}; sleeping {wait_s:.1f}s",
+                    flush=True,
+                )
                 sleeper(wait_s)
 
         if response_items is None:
-            return EXIT_ERROR
+            return
 
         valid_to_save: list[dict[str, Any]] = []
         skipped_errors: list[str] = []
@@ -687,7 +846,11 @@ def run_generation(
             if expected is None:
                 skipped_errors.append(f"unexpected sample_id: {sid!r}")
                 continue
-            if isinstance(item.get("transcript"), str) and "\n" not in item["transcript"] and "\\n" in item["transcript"]:
+            if (
+                isinstance(item.get("transcript"), str)
+                and "\n" not in item["transcript"]
+                and "\\n" in item["transcript"]
+            ):
                 item = dict(item)
                 item["transcript"] = item["transcript"].replace("\\n", "\n")
             errs = validate_record(item, expected=expected)
@@ -701,19 +864,50 @@ def run_generation(
             item["model"] = model
             item["batch_id"] = expected.batch_id
             item["length_bucket"] = expected.length_bucket
+            item["noise_requested"] = expected.include_noise
+            item["full_fake_id_requested"] = expected.use_full_fake_id
+            flags = flag_record_for_review(item)
+            if flags:
+                item["review_flags"] = flags
             valid_to_save.append(item)
             seen_in_batch.add(sid)
 
         if valid_to_save:
-            append_records(output_path, valid_to_save)
-            total_saved += len(valid_to_save)
-            print(f"  Saved {len(valid_to_save)} valid record(s) (total: {total_saved}/{len(specs)}).")
+            with state_lock:
+                append_records(output_path, valid_to_save)
+                total_saved += len(valid_to_save)
+                print(
+                    f"  [Batch {b_idx}] Saved {len(valid_to_save)} valid record(s) (total: {total_saved}/{len(specs)}).",
+                    flush=True,
+                )
         if skipped_errors:
-            print(f"  Skipped {len(skipped_errors)} invalid item(s); re-run to fill gaps:", file=sys.stderr)
-            for msg in skipped_errors:
-                print(f"    - {msg}", file=sys.stderr)
+            with state_lock:
+                print(
+                    f"  [Batch {b_idx}] Skipped {len(skipped_errors)} invalid item(s); re-run to fill gaps:",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                for msg in skipped_errors:
+                    print(f"    - {msg}", file=sys.stderr, flush=True)
 
-    print(format_usage_summary(usage_totals, requests_made, batch_size))
+    worker_count = min(max_workers, len(batches))
+    if worker_count == 1:
+        for b_idx, batch in enumerate(batches, start=1):
+            process_batch(b_idx, batch)
+            if stop_event.is_set():
+                break
+    else:
+        with ThreadPoolExecutor(max_workers=worker_count) as pool:
+            futures = [pool.submit(process_batch, b_idx, batch) for b_idx, batch in enumerate(batches, start=1)]
+            for fut in as_completed(futures):
+                fut.result()
+
+    if requests_made > 0:
+        print(format_usage_summary(usage_totals, requests_made, batch_size))
+    if quota_hit.is_set():
+        return EXIT_QUOTA_STOP
+    if hard_error.is_set():
+        return EXIT_ERROR
     return check_jsonl_file(output_path)
 
 
@@ -749,6 +943,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=DEFAULT_MIN_INTERVAL_SECONDS,
         help=f"Minimum seconds between API requests (default: {DEFAULT_MIN_INTERVAL_SECONDS}).",
+    )
+    parser.add_argument(
+        "--max-workers",
+        type=int,
+        default=DEFAULT_MAX_WORKERS,
+        help=f"Maximum concurrent API requests (1-{MAX_ALLOWED_WORKERS}, default: {DEFAULT_MAX_WORKERS}).",
     )
     parser.add_argument(
         "--max-retries",
@@ -788,7 +988,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.mode == "test10":
         specs = build_test10_specs()
     else:
-        specs = build_review_specs()
+        specs = build_review_specs(batch_size=args.batch_size, prefix="review_v2")
     return run_generation(
         specs=specs,
         output_path=args.output,
@@ -797,6 +997,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         batch_size=args.batch_size,
         min_interval_seconds=args.min_interval_seconds,
         max_retries=args.max_retries,
+        max_workers=args.max_workers,
     )
 
 

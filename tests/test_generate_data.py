@@ -44,15 +44,22 @@ def make_valid_item(spec: gd.CallSpec) -> dict[str, str]:
 
 
 def test_review_plan_covers_all_requirements() -> None:
-    specs = gd.build_review_specs()
+    specs = gd.build_review_specs(batch_size=10)
     assert len(specs) == 20
-    assert len(gd.chunk_specs(specs, 5)) == 4
+    assert len(gd.chunk_specs(specs, 10)) == 2
     assert set(Counter(s.domain for s in specs)) == set(gd.DOMAINS)
     assert set(Counter(s.language for s in specs)) == set(gd.LANGUAGES)
     assert Counter(s.language for s in specs) == {"english": 6, "hindi": 6, "hinglish": 8}
     assert set(Counter(s.call_status for s in specs)) == {"Resolved", "Pending", "Escalated"}
     assert set(Counter(s.customer_sentiment for s in specs)) == {"Positive", "Neutral", "Negative"}
     assert set(Counter(s.length_bucket for s in specs)) == set(gd.LENGTH_BUCKETS)
+    # At least 60% require noise (fillers, interruptions, self-corrections, ASR errors).
+    assert sum(1 for s in specs if s.include_noise) >= 12
+    # Mix of full fake IDs and masked IDs.
+    assert any(s.use_full_fake_id for s in specs)
+    assert any(not s.use_full_fake_id for s in specs)
+    assert gd.DEFAULT_TIMEOUT_SECONDS == 300.0
+    assert gd.MAX_ALLOWED_WORKERS == 3
 
 
 def test_run_generation_saves_per_batch_and_resumes(tmp_path: Path) -> None:
@@ -81,6 +88,7 @@ def test_run_generation_saves_per_batch_and_resumes(tmp_path: Path) -> None:
         api_key="fake-key",
         batch_size=5,
         min_interval_seconds=0.0,
+        max_workers=1,
         caller=fake_caller,
         sleeper=lambda _: None,
     )
@@ -108,6 +116,7 @@ def test_run_generation_saves_per_batch_and_resumes(tmp_path: Path) -> None:
         api_key="fake-key",
         batch_size=5,
         min_interval_seconds=0.0,
+        max_workers=1,
         caller=resume_caller,
         sleeper=lambda _: None,
     )
@@ -168,3 +177,81 @@ def test_format_usage_summary_estimates_days() -> None:
     assert "Total tokens:    24,000" in text
     assert "1,200 requests" in text
     assert "2.40 days" in text
+
+
+def test_flag_record_detects_otp_ask_and_ignores_warning() -> None:
+    bad = {
+        "transcript": (
+            "Agent: Please share the OTP sent to your phone right now.\n"
+            "Customer: Okay, it is 123456.\n"
+            "Agent: Thanks, verified.\n"
+            "Customer: Bye."
+        ),
+        "action_taken": "Verified customer.",
+        "resolution": "Completed.",
+        "call_status": "Resolved",
+    }
+    flags = gd.flag_record_for_review(bad)
+    assert any("OTP/PIN/password" in f for f in flags)
+
+    good = {
+        "transcript": (
+            "Agent: Please never share your OTP with anyone. You can enter it in the app yourself.\n"
+            "Customer: Okay, done on my side.\n"
+            "Agent: Great, your limit is active now.\n"
+            "Customer: Thanks."
+        ),
+        "action_taken": "Guided customer to verify in app.",
+        "resolution": "Limit active.",
+        "call_status": "Resolved",
+    }
+    assert gd.flag_record_for_review(good) == []
+
+
+def test_flag_record_detects_status_mismatches() -> None:
+    pending_handover = {
+        "transcript": (
+            "Agent: I have raised an escalation to our courier partner.\n"
+            "Customer: Okay, let me know.\n"
+            "Agent: They will update you tomorrow.\n"
+            "Customer: Thanks."
+        ),
+        "action_taken": "Raised escalation ticket to courier partner.",
+        "resolution": "Not yet resolved",
+        "call_status": "Pending",
+    }
+    flags = gd.flag_record_for_review(pending_handover)
+    assert any("'Pending'" in f for f in flags)
+
+    escalated_no_handover = {
+        "transcript": (
+            "Agent: I kept your ticket open and will check again tomorrow.\n"
+            "Customer: Okay, please call me back.\n"
+            "Agent: Sure, I will call tomorrow.\n"
+            "Customer: Thanks."
+        ),
+        "action_taken": "Kept ticket open.",
+        "resolution": "Not yet resolved",
+        "call_status": "Escalated",
+    }
+    flags2 = gd.flag_record_for_review(escalated_no_handover)
+    assert any("'Escalated'" in f for f in flags2)
+
+    resolved_unresolved = {
+        "transcript": "Agent: Hello.\nCustomer: Hi.\nAgent: Fixed.\nCustomer: Bye.",
+        "action_taken": "Checked issue.",
+        "resolution": "Not yet resolved",
+        "call_status": "Resolved",
+    }
+    flags3 = gd.flag_record_for_review(resolved_unresolved)
+    assert any("'Resolved'" in f for f in flags3)
+
+
+def test_run_generation_rejects_over_3_workers(tmp_path: Path) -> None:
+    code = gd.run_generation(
+        specs=gd.build_review_specs(batch_size=10),
+        output_path=tmp_path / "x.jsonl",
+        api_key="fake",
+        max_workers=4,
+    )
+    assert code == gd.EXIT_ERROR
