@@ -31,7 +31,10 @@ STATUS_RULES: dict[str, str] = {
     ),
 }
 
-SENTIMENT_RULE = "Customer's feeling at the END of the call: Positive, Neutral, or Negative."
+SENTIMENT_RULE = (
+    "Customer's feeling at the END of the call: Positive, Neutral, or Negative. "
+    "Calm acceptance or polite closure without warmth or complaint is Neutral."
+)
 
 
 @dataclass(frozen=True)

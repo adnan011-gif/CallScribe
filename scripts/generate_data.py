@@ -3,17 +3,26 @@
 
 Uses the Gemini REST API with model ``gemini-3.1-flash-lite`` (no paid services,
 no extra SDK dependency). Generates unique per-call entity seeds (names,
-domain-matched fake IDs ACC/ORD/POL/TKT, amounts, dates), enforces strict
-grounding, end-of-call sentiment, handover escalation, OTP safety, and
-Hinglish code-switching validation, applies safe ASR-style noise ONLY to
-transcripts without altering protected tokens or negations, saves progress
-after every completed request for resume, and stops cleanly on daily quota.
+domain-matched fake IDs ACC/ORD/POL/TKT, and amounts/dates ONLY when relevant),
+enforces:
+  - Notes say 'Customer' and 'Agent', never personal names.
+  - Strict grounding: rejects notes containing seeded names, or any ID, amount,
+    or date absent from the transcript.
+  - End-of-call sentiment (calm acceptance is Neutral).
+  - Escalated = any handover to another team (including logistics).
+  - OTP/PIN/password safety.
+  - Hinglish code-switching from both speakers in most turns.
+  - Safe ASR noise ONLY in transcripts (protected tokens/negations untouched).
 
 Usage:
-    python scripts/generate_data.py --mode review --batch-size 10 --output data/samples/review_20_v3.jsonl
+    # 10-call v4 check batch:
+    python scripts/generate_data.py --mode test10_v4 --batch-size 10 --output data/samples/review_10_v4.jsonl
 
-Validate an existing JSONL file without any network calls:
-    python scripts/generate_data.py --check-only data/samples/review_20_v3.jsonl
+    # Full 5,000-call run (resumable, paused after 500 calls):
+    python scripts/generate_data.py --mode full --batch-size 10 --max-workers 3 --max-calls 500 --output data/generated/callscribe_5000.jsonl
+
+    # Offline validation only:
+    python scripts/generate_data.py --check-only data/samples/review_10_v4.jsonl
 """
 
 from __future__ import annotations
@@ -76,26 +85,48 @@ AGENT_NAME_POOL: tuple[str, ...] = (
     "Ananya", "Karan", "Deepak", "Meera", "Suresh", "Kavita", "Nitin", "Pooja",
     "Arjun", "Divya", "Manish", "Shruti", "Varun", "Neha", "Gaurav", "Ritika",
     "Harsh", "Swati", "Tarun", "Komal", "Nikhil", "Bhavna", "Pranav", "Sonal",
+    "Siddharth", "Tanvi", "Abhishek", "Nandini", "Kunal", "Roshni", "Yash", "Ishita",
+    "Aakash", "Shreya", "Vivek", "Meghna", "Saurabh", "Aarti", "Prateek", "Payal",
 )
 
-CUSTOMER_NAME_POOL: tuple[str, ...] = (
-    "Sandeep Verma", "Ritu Joshi", "Mahesh Nair", "Sunita Rao", "Pankaj Gupta",
-    "Seema Kulkarni", "Dinesh Tiwari", "Rekha Menon", "Ashok Patel", "Geeta Iyer",
-    "Rajendra Singh", "Pallavi Deshmukh", "Vivek Bansal", "Anita Malhotra", "Mohit Jain",
-    "Kiran Kapoor", "Sagar Reddy", "Meenakshi Shah", "Prakash Yadav", "Lata Mishra",
-    "Hemant Chatterjee", "Usha Pillai", "Alok Dubey", "Nisha Agarwal",
+CUSTOMER_FIRST_NAMES: tuple[str, ...] = (
+    "Sandeep", "Ritu", "Mahesh", "Sunita", "Pankaj", "Seema", "Dinesh", "Rekha",
+    "Ashok", "Geeta", "Rajendra", "Pallavi", "Alok", "Anita", "Mohit", "Kiran",
+    "Sagar", "Meenakshi", "Prakash", "Lata", "Hemant", "Usha", "Naveen", "Nisha",
+    "Ramesh", "Shobha", "Sanjay", "Kavya", "Ajay", "Sudha", "Manoj", "Vandana",
+    "Harish", "Archana", "Girish", "Poonam", "Satish", "Jyoti", "Vinod", "Madhu",
+)
+
+CUSTOMER_LAST_NAMES: tuple[str, ...] = (
+    "Verma", "Joshi", "Nair", "Rao", "Gupta", "Kulkarni", "Tiwari", "Menon",
+    "Patel", "Iyer", "Singh", "Deshmukh", "Bansal", "Malhotra", "Jain", "Kapoor",
+    "Reddy", "Shah", "Yadav", "Mishra", "Chatterjee", "Pillai", "Dubey", "Agarwal",
+    "Sharma", "Choudhary", "Mehta", "Bose", "Sinha", "Thakur", "Khanna", "Sawant",
 )
 
 FAKE_DATES: tuple[str, ...] = (
     "3 January", "17 February", "6 March", "22 April", "11 May", "28 June",
     "9 July", "14 August", "5 September", "19 October", "27 November", "8 December",
     "2 April", "16 May", "25 July", "13 September", "4 October", "21 November",
-    "10 January", "15 March",
+    "10 January", "15 March", "7 June", "12 August", "29 October", "18 December",
 )
 
 FAKE_AMOUNTS: tuple[int, ...] = (
     299, 349, 479, 599, 749, 899, 1150, 1499, 1850, 2340,
     2799, 3450, 4280, 5600, 6850, 8900, 11250, 14700, 18500, 24300,
+    199, 649, 999, 1299, 2150, 3890, 4950, 7200, 9600, 15400,
+)
+
+# Keywords to decide whether amount_inr or event_date is genuinely relevant to a scenario.
+_AMOUNT_RELEVANT_RE = re.compile(
+    r"\b(recharge|payment|paid|bill|billing|charge|charged|overcharge|refund|credit|discount|coupon|"
+    r"transaction|debit|debited|limit|premium|claim|short-paid|amount|price|cost|fee|balance|emi|loan|renewal|dues|plan|value)\b",
+    re.IGNORECASE,
+)
+_DATE_RELEVANT_RE = re.compile(
+    r"\b(delay|delayed|date|relocation|shift|since|yesterday|last week|expire|expired|due|renewal|"
+    r"scheduled|dispatch|delivery|transaction|recharge|applied|closed|requested|claim|downgrade|invoice|visit|slot)\b",
+    re.IGNORECASE,
 )
 
 EXIT_OK = 0
@@ -123,48 +154,89 @@ LANGUAGE_GUIDANCE: dict[str, str] = {
     ),
 }
 
-# Hand-balanced 20-sample review plan: 2 batches x 10 calls (or 4 x 5).
-# Covers all 5 domains (4 each), 3 languages (6 EN, 6 HI, 8 Hinglish = 30/30/40%),
-# all 3 statuses (7 Resolved, 7 Pending, 6 Escalated), all 3 sentiments,
-# and all 3 length buckets.
-# Any handover to another team (including logistics) is Escalated.
-# Pending scenarios stay strictly open with NO handover to any other team/partner/senior.
-REVIEW_SCENARIO_SEEDS: tuple[tuple[str, str, str, str, str, str], ...] = (
-    # Group 1
-    ("telecom", "english", "Resolved", "Positive", "short", "Prepaid recharge delayed; same agent refreshed line and customer confirmed data worked live"),
-    ("banking", "hindi", "Escalated", "Negative", "medium", "Unauthorized card transaction reported; card blocked and handed to fraud team"),
-    ("e-commerce", "hinglish", "Pending", "Neutral", "medium", "Delayed parcel delivery; customer asked to confirm alternate delivery landmark by tomorrow while same agent keeps call-back open, NO handover to any other team or logistics"),
-    ("broadband", "english", "Resolved", "Neutral", "long", "Intermittent Wi-Fi drops fixed on call after customer restarted their ONT device and agent updated Wi-Fi channel"),
-    ("insurance", "hinglish", "Escalated", "Negative", "long", "Cashless hospital claim pre-auth rejected; raised to senior claims desk"),
-    ("telecom", "hindi", "Pending", "Negative", "short", "SIM swap KYC incomplete; waiting for customer to submit original Aadhaar card at nearest store, NO team handover"),
-    ("banking", "hinglish", "Resolved", "Positive", "medium", "Netbanking transfer limit updated and confirmed active during the call (no OTP/PIN asked by agent)"),
-    ("e-commerce", "english", "Escalated", "Negative", "medium", "Wrong electronic item delivered; return policy exception handed to supervisor"),
-    ("broadband", "hindi", "Pending", "Neutral", "short", "Fiber relocation requested; waiting on customer to confirm preferred date and new address, NO handover yet"),
-    ("insurance", "english", "Resolved", "Positive", "medium", "Policy renewal receipt resent to registered email and customer confirmed receipt on call"),
-    # Group 2
-    ("telecom", "hinglish", "Escalated", "Negative", "long", "Postpaid roaming overcharge dispute raised to billing audit team"),
-    ("banking", "english", "Pending", "Neutral", "short", "Home loan NOC requested; waiting for customer to upload final closure letter, same agent owns ticket with NO handover"),
-    ("e-commerce", "hindi", "Resolved", "Positive", "medium", "Coupon discount missing at checkout; wallet credit issued AND customer confirmed seeing the updated wallet balance on call"),
-    ("broadband", "hinglish", "Escalated", "Negative", "medium", "Fiber line cut after roadwork; escalated to regional NOC repair team"),
-    ("insurance", "hindi", "Pending", "Negative", "long", "Motor claim waiting for customer to upload two remaining bumper photos in app; NO team handover"),
-    ("telecom", "hinglish", "Pending", "Neutral", "medium", "Number portability request waiting for customer to send PORT SMS to 1900 themselves; NO team handover"),
-    ("banking", "hinglish", "Resolved", "Positive", "short", "Customer guided to reset UPI PIN inside official app themselves (agent NEVER asks for PIN/OTP/password)"),
-    ("e-commerce", "hinglish", "Resolved", "Neutral", "long", "Order cancelled before dispatch and customer confirmed receiving cancellation SMS during the call"),
-    ("broadband", "english", "Pending", "Negative", "long", "Plan downgrade billing check kept open by same agent awaiting tomorrow's automated invoice run, NO handover"),
-    ("insurance", "hindi", "Escalated", "Neutral", "short", "Nominee name correction raised to underwriting team for verification (ticket confirmation read out on call)"),
+# Tuple format: (scenario_id, domain, call_status, sentiment, length_bucket, scenario_hint, needs_amount, needs_date)
+# 50+ distinct scenarios (10+ per domain) for zero-leakage train/val/test splitting by scenario.
+SCENARIO_LIBRARY: tuple[tuple[str, str, str, str, str, str, bool, bool], ...] = (
+    # Telecom (12)
+    ("tel_recharge_refresh", "telecom", "Resolved", "Positive", "short", "Prepaid recharge delayed; same agent refreshed line and customer confirmed data worked live", True, True),
+    ("tel_dnd_activate", "telecom", "Resolved", "Neutral", "short", "DND activated on mobile line and customer confirmed SMS received on call", False, False),
+    ("tel_caller_id_on", "telecom", "Resolved", "Positive", "short", "Caller ID feature activated and customer saw test confirmation on call", False, False),
+    ("tel_sim_kyc_store", "telecom", "Pending", "Negative", "short", "SIM swap KYC incomplete; waiting for customer to submit original Aadhaar card at nearest store, NO team handover", False, True),
+    ("tel_mnp_upc_sms", "telecom", "Pending", "Neutral", "medium", "Number portability request waiting for customer to send PORT SMS to 1900 themselves, NO team handover", False, False),
+    ("tel_intl_pack_confirm", "telecom", "Pending", "Neutral", "medium", "International roaming pack selection pending customer confirmation of travel dates before activation, NO team handover", True, True),
+    ("tel_data_rollover_q", "telecom", "Pending", "Negative", "short", "Unused data rollover query kept open by same agent awaiting tomorrow's cycle refresh, NO team handover", False, True),
+    ("tel_roaming_dispute", "telecom", "Escalated", "Negative", "long", "Postpaid roaming overcharge dispute raised to billing audit team", True, True),
+    ("tel_call_drops_rf", "telecom", "Escalated", "Negative", "medium", "Repeated call drops inside home area escalated to RF network team", False, True),
+    ("tel_spam_sms_block", "telecom", "Escalated", "Negative", "medium", "Recurring phishing SMS complaint forwarded to security compliance team", False, False),
+    ("tel_vas_refund_audit", "telecom", "Escalated", "Negative", "long", "Unauthorized value-added service charge escalated to billing refund team", True, True),
+    ("tel_voicemail_fix", "telecom", "Resolved", "Positive", "short", "Voicemail forwarding misconfiguration cleared and customer confirmed normal ringing", False, False),
+    # Banking (12)
+    ("bnk_netbank_limit", "banking", "Resolved", "Positive", "medium", "Netbanking daily transfer limit updated and customer confirmed active in app (no OTP/PIN asked)", True, False),
+    ("bnk_upi_pin_guide", "banking", "Resolved", "Positive", "short", "Customer guided to reset UPI PIN inside official app themselves (agent NEVER asks for PIN/OTP/password)", False, False),
+    ("bnk_intl_card_guide", "banking", "Resolved", "Neutral", "long", "Customer guided to enable debit card international usage themselves in official app (no OTP/PIN asked)", False, False),
+    ("bnk_estatement_resend", "banking", "Resolved", "Positive", "short", "Monthly account statement resent to registered email and customer confirmed receipt on call", False, True),
+    ("bnk_noc_upload", "banking", "Pending", "Neutral", "short", "Home loan NOC requested; waiting for customer to upload final closure letter, same agent owns ticket with NO handover", False, True),
+    ("bnk_cheque_addr_wait", "banking", "Pending", "Neutral", "medium", "Cheque book address confirmation pending from customer before dispatch, NO team handover", False, False),
+    ("bnk_kyc_pan_upload", "banking", "Pending", "Negative", "medium", "Account re-KYC waiting for customer to upload clear PAN copy on app, NO team handover", False, True),
+    ("bnk_fd_nominee_doc", "banking", "Pending", "Neutral", "short", "Fixed deposit nominee update waiting for customer to sign and bring form to branch, NO team handover", True, False),
+    ("bnk_fraud_txn", "banking", "Escalated", "Negative", "medium", "Unauthorized card transaction reported; card blocked and handed to fraud team", True, True),
+    ("bnk_atm_cash_fail", "banking", "Escalated", "Negative", "long", "ATM debit without cash dispensed; escalated to reconciliation team", True, True),
+    ("bnk_emi_bounce_fee", "banking", "Escalated", "Negative", "medium", "Disputed EMI bounce fee forwarded to loan operations team", True, True),
+    ("bnk_chargeback_claim", "banking", "Escalated", "Negative", "long", "Merchant failed to refund cancelled booking; chargeback raised to disputes team", True, True),
+    # E-commerce (12)
+    ("eco_coupon_wallet", "e-commerce", "Resolved", "Positive", "medium", "Coupon discount missing at checkout; wallet credit issued AND customer confirmed seeing updated balance on call", True, True),
+    ("eco_cancel_before_ship", "e-commerce", "Resolved", "Neutral", "long", "Order cancelled before dispatch and customer confirmed receiving cancellation SMS during the call", True, True),
+    ("eco_invoice_resend", "e-commerce", "Resolved", "Positive", "short", "GST invoice PDF resent to customer email and confirmed received on call", True, True),
+    ("eco_address_update", "e-commerce", "Resolved", "Positive", "short", "Unshipped order delivery address updated and confirmed in app during call", False, False),
+    ("eco_delay_landmark", "e-commerce", "Pending", "Neutral", "medium", "Delayed parcel delivery; customer asked to confirm alternate delivery landmark by tomorrow while same agent keeps call-back open, NO handover to any other team or logistics", False, True),
+    ("eco_size_confirm_wait", "e-commerce", "Pending", "Neutral", "short", "Replacement clothing size confirmation awaited from customer before scheduling pickup, NO team handover", False, False),
+    ("eco_photo_upload_wait", "e-commerce", "Pending", "Negative", "medium", "Defective item claim waiting for customer to upload unboxing photos in app, NO team handover", True, True),
+    ("eco_cod_otp_none", "e-commerce", "Pending", "Neutral", "short", "Order reattempt waiting for customer to confirm preferred evening slot in app, NO team handover", False, True),
+    ("eco_wrong_item_sup", "e-commerce", "Escalated", "Negative", "medium", "Wrong electronic item delivered; return policy exception handed to supervisor", True, True),
+    ("eco_damaged_grievance", "e-commerce", "Escalated", "Negative", "long", "Damaged laptop delivered with locked return window; escalated to grievance team", True, True),
+    ("eco_lost_logistics", "e-commerce", "Escalated", "Negative", "medium", "Package marked delivered but not received; handed over to logistics team for investigation", True, True),
+    ("eco_partial_refund", "e-commerce", "Escalated", "Negative", "long", "Returned bundle received only partial refund; escalated to payments refund team", True, True),
+    # Broadband (12)
+    ("brb_ont_wifi_fix", "broadband", "Resolved", "Neutral", "long", "Intermittent Wi-Fi drops fixed on call after customer restarted their ONT device and agent updated Wi-Fi channel", False, True),
+    ("brb_dns_profile", "broadband", "Resolved", "Positive", "medium", "Websites failing to load fixed after remote DNS profile push and customer confirmed sites opened", False, False),
+    ("brb_wifi_pass_guide", "broadband", "Resolved", "Positive", "short", "Customer guided to change Wi-Fi password themselves in router app (agent NEVER asks for password)", False, False),
+    ("brb_autopay_cancel", "broadband", "Resolved", "Neutral", "short", "Auto-pay mandate cancelled and customer confirmed cancellation SMS received on call", True, False),
+    ("brb_reloc_date_wait", "broadband", "Pending", "Neutral", "short", "Fiber relocation requested; waiting on customer to confirm preferred date and new address, NO handover yet", False, True),
+    ("brb_downgrade_inv", "broadband", "Pending", "Negative", "long", "Plan downgrade billing check kept open by same agent awaiting tomorrow's automated invoice run, NO handover", True, True),
+    ("brb_speed_test_wait", "broadband", "Pending", "Neutral", "medium", "Slow speed complaint waiting for customer to run wired speed test from laptop tonight, NO team handover", False, False),
+    ("brb_temp_pause_wait", "broadband", "Pending", "Neutral", "short", "Vacation pause request waiting for customer to confirm exact restart date, NO team handover", False, True),
+    ("brb_fiber_cut_noc", "broadband", "Escalated", "Negative", "medium", "Fiber line cut after roadwork; escalated to regional NOC repair team", False, True),
+    ("brb_static_ip_backend", "broadband", "Escalated", "Negative", "medium", "Static IP provisioning stuck after payment; handed to backend network team", True, True),
+    ("brb_overbill_audit", "broadband", "Escalated", "Negative", "long", "Double-charged monthly broadband bill escalated to billing audit team", True, True),
+    ("brb_router_replace", "broadband", "Escalated", "Negative", "medium", "Faulty ONT power adapter requires replacement; ticket raised to field dispatch team", False, False),
+    # Insurance (12)
+    ("ins_receipt_resend", "insurance", "Resolved", "Positive", "medium", "Policy renewal receipt resent to registered email and customer confirmed receipt on call", True, True),
+    ("ins_softcopy_resend", "insurance", "Resolved", "Positive", "short", "Policy document soft copy resent to registered email and confirmed received on call", False, False),
+    ("ins_ecard_download", "insurance", "Resolved", "Positive", "short", "Health insurance e-card link resent and customer confirmed downloading it on call", False, False),
+    ("ins_garage_lookup", "insurance", "Resolved", "Neutral", "short", "Shared two nearby cashless network hospitals from system and customer noted them down", False, False),
+    ("ins_bumper_photos", "insurance", "Pending", "Negative", "long", "Motor claim waiting for customer to upload two remaining bumper photos in app, NO team handover", False, True),
+    ("ins_discharge_sum", "insurance", "Pending", "Neutral", "medium", "Reimbursement claim waiting for customer to upload hospital discharge summary PDF, NO team handover", True, True),
+    ("ins_pan_update_wait", "insurance", "Pending", "Neutral", "short", "Tax certificate request waiting for customer to verify PAN number in portal, NO team handover", False, False),
+    ("ins_renewal_quote_wait", "insurance", "Pending", "Neutral", "medium", "Customer asked to compare two renewal add-on options and call back before expiry, NO team handover", True, True),
+    ("ins_preauth_senior", "insurance", "Escalated", "Negative", "long", "Cashless hospital claim pre-auth rejected; raised to senior claims desk", True, True),
+    ("ins_nominee_underwrite", "insurance", "Escalated", "Neutral", "short", "Nominee name correction raised to underwriting team for verification", False, False),
+    ("ins_shortpaid_audit", "insurance", "Escalated", "Negative", "long", "Reimbursement claim short-paid; escalated to medical audit desk", True, True),
+    ("ins_mis_sell_griev", "insurance", "Escalated", "Negative", "long", "Customer reports policy terms were misrepresented at purchase; escalated to grievance cell", True, True),
 )
 
-TEST10_SCENARIO_SEEDS: tuple[tuple[str, str, str, str, str, str], ...] = (
-    ("telecom", "english", "Resolved", "Positive", "short", "Caller ID service activated and confirmed on call"),
-    ("banking", "hindi", "Pending", "Neutral", "medium", "Cheque book address confirmation pending from customer; NO team handover"),
-    ("e-commerce", "hinglish", "Escalated", "Negative", "long", "Damaged laptop delivered and return window blocked; sent to grievance team"),
-    ("broadband", "english", "Escalated", "Negative", "medium", "Static IP provisioning stuck after payment; handed to backend network team"),
-    ("insurance", "hindi", "Resolved", "Positive", "short", "Policy soft copy sent to updated email and confirmed received"),
-    ("telecom", "hinglish", "Escalated", "Negative", "medium", "Repeated call drops in home area escalated to RF network team"),
-    ("banking", "english", "Resolved", "Neutral", "long", "Customer guided to enable debit card international usage themselves in official app (no OTP/PIN asked)"),
-    ("e-commerce", "hindi", "Pending", "Neutral", "short", "Replacement size confirmation awaited from customer before scheduling pickup; NO team handover"),
-    ("broadband", "hinglish", "Resolved", "Positive", "medium", "DNS routing issue fixed after remote router profile push and confirmed working"),
-    ("insurance", "hinglish", "Escalated", "Negative", "long", "Reimbursement claim short-paid; escalated to medical audit desk"),
+# 10-call v4 check batch covering all 5 domains, 3 languages (3 EN / 3 HI / 4 Hinglish),
+# all 3 statuses (3 Resolved / 3 Pending / 4 Escalated), all 3 sentiments, and mixed amount/date relevance.
+TEST10_V4_SEEDS: tuple[tuple[str, str, str, str, str, str, str, bool, bool], ...] = (
+    ("v4_001", "telecom", "english", "Resolved", "Positive", "short", "Prepaid recharge delayed; same agent refreshed line and customer confirmed data worked live", True, True),
+    ("v4_002", "banking", "hindi", "Escalated", "Negative", "medium", "Unauthorized card transaction reported; card blocked and handed to fraud team", True, True),
+    ("v4_003", "e-commerce", "hinglish", "Pending", "Neutral", "medium", "Delayed parcel delivery; customer asked to confirm alternate delivery landmark by tomorrow while same agent keeps call-back open, NO handover to any other team or logistics", False, True),
+    ("v4_004", "broadband", "english", "Resolved", "Neutral", "long", "Intermittent Wi-Fi drops fixed on call after customer restarted their ONT device and agent updated Wi-Fi channel", False, False),
+    ("v4_005", "insurance", "hinglish", "Escalated", "Negative", "long", "Cashless hospital claim pre-auth rejected; raised to senior claims desk", True, True),
+    ("v4_006", "telecom", "hindi", "Pending", "Negative", "short", "SIM swap KYC incomplete; waiting for customer to submit original Aadhaar card at nearest store, NO team handover", False, False),
+    ("v4_007", "banking", "hinglish", "Resolved", "Positive", "medium", "Netbanking daily transfer limit updated and customer confirmed active in app (no OTP/PIN asked)", True, False),
+    ("v4_008", "e-commerce", "hinglish", "Escalated", "Negative", "medium", "Package marked delivered but not received; handed over to logistics team for investigation", True, True),
+    ("v4_009", "broadband", "hindi", "Pending", "Neutral", "short", "Fiber relocation requested; waiting on customer to confirm preferred date and new address, NO handover yet", False, False),
+    ("v4_010", "insurance", "english", "Escalated", "Neutral", "short", "Nominee name correction raised to underwriting team for verification (agent confirms ticket submitted)", False, False),
 )
 
 # Common Romanized Hindi words for Hinglish verification (lowercase tokens).
@@ -193,7 +265,6 @@ ROMAN_HINDI_WORDS: frozenset[str] = frozenset(
     }
 )
 
-# Protected negations that ASR noise must NEVER modify or delete.
 NEGATION_TOKENS: frozenset[str] = frozenset(
     {
         "no", "not", "never", "none", "nothing", "neither", "nor",
@@ -204,7 +275,6 @@ NEGATION_TOKENS: frozenset[str] = frozenset(
     }
 )
 
-# Safe word-level ASR substitutions (never touch names, IDs, amounts, dates, negations, speaker labels).
 _EN_ASR_SUBS: tuple[tuple[str, str], ...] = (
     ("going to", "gonna"),
     ("want to", "wanna"),
@@ -235,6 +305,28 @@ _HI_ASR_SUBS: tuple[tuple[str, str], ...] = (
     ("हो जाएगा", "हो जायेगा"),
 )
 
+_MONTH_MAP: dict[str, str] = {
+    "january": "jan", "jan": "jan", "जनवरी": "jan",
+    "february": "feb", "feb": "feb", "फरवरी": "feb", "फ़रवरी": "feb",
+    "march": "mar", "mar": "mar", "मार्च": "mar",
+    "april": "apr", "apr": "apr", "अप्रैल": "apr",
+    "may": "may", "मई": "may",
+    "june": "jun", "jun": "jun", "जून": "jun",
+    "july": "jul", "jul": "jul", "जुलाई": "jul",
+    "august": "aug", "aug": "aug", "अगस्त": "aug",
+    "september": "sep", "sept": "sep", "sep": "sep", "सितंबर": "sep", "सितम्बर": "sep",
+    "october": "oct", "oct": "oct", "अक्टूबर": "oct", "अक्तूबर": "oct",
+    "november": "nov", "nov": "nov", "नवंबर": "nov", "नवम्बर": "nov",
+    "december": "dec", "dec": "dec", "दिसंबर": "dec", "दिसम्बर": "dec",
+}
+_MONTH_ALT = "|".join(sorted(_MONTH_MAP.keys(), key=len, reverse=True))
+_DATE_MENTION_RE = re.compile(rf"\b(\d{{1,2}})\s+({_MONTH_ALT})\b", re.IGNORECASE)
+_ID_RE = re.compile(r"\b(?:ACC|ORD|POL|TKT)-\d+\b|\*{4}\d{4}")
+_NOTE_AMOUNT_RE = re.compile(
+    r"(?:INR|Rs\.?|₹|rupees?|rupaye|रुपये)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:INR|Rs\.?|₹|rupees?|rupaye|रुपये)",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class CallSpec:
@@ -246,6 +338,7 @@ class CallSpec:
     customer_sentiment: str
     length_bucket: str
     scenario: str
+    scenario_key: str = ""
     include_noise: bool = True
     use_full_fake_id: bool = False
     agent_name: str = ""
@@ -253,8 +346,8 @@ class CallSpec:
     primary_id: str = ""
     primary_id_kind: str = "account"
     ticket_id: str = ""
-    amount_inr: int = 0
-    event_date: str = ""
+    amount_inr: int | None = None
+    event_date: str | None = None
 
 
 class QuotaExhaustedError(RuntimeError):
@@ -269,78 +362,110 @@ class TransientAPIError(RuntimeError):
         self.retry_after = retry_after
 
 
-def build_specs_from_seeds(
-    seeds: Sequence[tuple[str, str, str, str, str, str]],
-    prefix: str,
-    batch_size: int = DEFAULT_BATCH_SIZE,
-    rng_seed: int = 20261228,
-) -> list[CallSpec]:
-    rng = random.Random(rng_seed)
-    agent_names = list(AGENT_NAME_POOL)
-    customer_names = list(CUSTOMER_NAME_POOL)
+def _make_unique_id(rng: random.Random, used: set[str], id_prefix: str | None) -> str:
+    while True:
+        cand = f"{id_prefix}-{rng.randint(10000000, 99999999)}" if id_prefix else f"****{rng.randint(1000, 9999)}"
+        if cand not in used:
+            used.add(cand)
+            return cand
+
+
+def build_test10_v4_specs() -> list[CallSpec]:
+    rng = random.Random(20261231)
+    agents = list(AGENT_NAME_POOL)
+    firsts = list(CUSTOMER_FIRST_NAMES)
+    lasts = list(CUSTOMER_LAST_NAMES)
     dates = list(FAKE_DATES)
     amounts = list(FAKE_AMOUNTS)
-    rng.shuffle(agent_names)
-    rng.shuffle(customer_names)
+    rng.shuffle(agents)
+    rng.shuffle(firsts)
+    rng.shuffle(lasts)
     rng.shuffle(dates)
     rng.shuffle(amounts)
-
     used_ids: set[str] = set()
 
-    def unique_full_id(id_prefix: str) -> str:
-        while True:
-            cand = f"{id_prefix}-{rng.randint(10000000, 99999999)}"
-            if cand not in used_ids:
-                used_ids.add(cand)
-                return cand
-
-    def unique_masked_id() -> str:
-        while True:
-            cand = f"****{rng.randint(1000, 9999)}"
-            if cand not in used_ids:
-                used_ids.add(cand)
-                return cand
-
     specs: list[CallSpec] = []
-    for idx, (domain, lang, status, sentiment, length, scenario) in enumerate(seeds, start=1):
-        batch_id = (idx - 1) // batch_size + 1
-        # Mark 70% of calls (>= 60%) for explicit noise (fillers, interruptions, self-corrections, ASR).
+    for idx, (sc_key, domain, lang, status, sentiment, length, scenario, needs_amt, needs_dt) in enumerate(
+        TEST10_V4_SEEDS, start=1
+    ):
         include_noise = (idx % 10) not in (3, 7, 9)
-        # Mix full fake IDs (50%) and masked IDs (50%).
         use_full_fake_id = (idx % 2) == 1
         id_prefix, id_kind = DOMAIN_ID_PREFIX[domain]
-        primary_id = unique_full_id(id_prefix) if use_full_fake_id else unique_masked_id()
-        ticket_id = unique_full_id("TKT") if status in ("Escalated", "Pending") else ""
+        primary_id = _make_unique_id(rng, used_ids, id_prefix if use_full_fake_id else None)
+        ticket_id = _make_unique_id(rng, used_ids, "TKT") if status in ("Escalated", "Pending") else ""
         specs.append(
             CallSpec(
-                sample_id=f"{prefix}_{idx:03d}",
-                batch_id=batch_id,
+                sample_id=f"review_v4_{idx:03d}",
+                batch_id=1,
                 domain=domain,
                 language=lang,
                 call_status=status,
                 customer_sentiment=sentiment,
                 length_bucket=length,
                 scenario=scenario,
+                scenario_key=sc_key,
                 include_noise=include_noise,
                 use_full_fake_id=use_full_fake_id,
-                agent_name=agent_names[(idx - 1) % len(agent_names)],
-                customer_name=customer_names[(idx - 1) % len(customer_names)],
+                agent_name=agents[(idx - 1) % len(agents)],
+                customer_name=f"{firsts[(idx - 1) % len(firsts)]} {lasts[(idx - 1) % len(lasts)]}",
                 primary_id=primary_id,
                 primary_id_kind=id_kind,
                 ticket_id=ticket_id,
-                amount_inr=amounts[(idx - 1) % len(amounts)],
-                event_date=dates[(idx - 1) % len(dates)],
+                amount_inr=amounts[(idx - 1) % len(amounts)] if needs_amt else None,
+                event_date=dates[(idx - 1) % len(dates)] if needs_dt else None,
             )
         )
     return specs
 
 
-def build_review_specs(batch_size: int = 10, prefix: str = "review_v3") -> list[CallSpec]:
-    return build_specs_from_seeds(REVIEW_SCENARIO_SEEDS, prefix=prefix, batch_size=batch_size, rng_seed=20261229)
+def build_full_specs(target_calls: int = 5_000, batch_size: int = 10, rng_seed: int = 20261232) -> list[CallSpec]:
+    """Build deterministic full dataset plan: 30% EN, 30% HI, 40% Hinglish, balanced across domains."""
+    rng = random.Random(rng_seed)
+    n_en = round(target_calls * 0.30)
+    n_hi = round(target_calls * 0.30)
+    n_hing = target_calls - n_en - n_hi
+    languages = ["english"] * n_en + ["hindi"] * n_hi + ["hinglish"] * n_hing
+    rng.shuffle(languages)
 
+    used_ids: set[str] = set()
+    specs: list[CallSpec] = []
+    scenario_list = list(SCENARIO_LIBRARY)
 
-def build_test10_specs() -> list[CallSpec]:
-    return build_specs_from_seeds(TEST10_SCENARIO_SEEDS, prefix="test10", batch_size=10, rng_seed=20261230)
+    for idx in range(1, target_calls + 1):
+        sc_key, domain, status, sentiment, length, scenario, needs_amt, needs_dt = scenario_list[(idx - 1) % len(scenario_list)]
+        lang = languages[idx - 1]
+        include_noise = (idx % 10) not in (3, 7, 9)  # 70% noisy
+        use_full_fake_id = (idx % 2) == 1
+        id_prefix, id_kind = DOMAIN_ID_PREFIX[domain]
+        primary_id = _make_unique_id(rng, used_ids, id_prefix if use_full_fake_id else None)
+        ticket_id = _make_unique_id(rng, used_ids, "TKT") if status in ("Escalated", "Pending") else ""
+        agent = rng.choice(AGENT_NAME_POOL)
+        cust = f"{rng.choice(CUSTOMER_FIRST_NAMES)} {rng.choice(CUSTOMER_LAST_NAMES)}"
+        amount = rng.choice(FAKE_AMOUNTS) if needs_amt else None
+        event_date = rng.choice(FAKE_DATES) if needs_dt else None
+        specs.append(
+            CallSpec(
+                sample_id=f"cs_{idx:05d}",
+                batch_id=(idx - 1) // batch_size + 1,
+                domain=domain,
+                language=lang,
+                call_status=status,
+                customer_sentiment=sentiment,
+                length_bucket=length,
+                scenario=scenario,
+                scenario_key=sc_key,
+                include_noise=include_noise,
+                use_full_fake_id=use_full_fake_id,
+                agent_name=agent,
+                customer_name=cust,
+                primary_id=primary_id,
+                primary_id_kind=id_kind,
+                ticket_id=ticket_id,
+                amount_inr=amount,
+                event_date=event_date,
+            )
+        )
+    return specs
 
 
 def chunk_specs(specs: Sequence[CallSpec], batch_size: int) -> list[list[CallSpec]]:
@@ -389,11 +514,21 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
     for spec in batch:
         noise_rule = (
             "REQUIRED on this call: include fillers ('uh', 'um', 'haan', 'accha', 'matlab', 'actually', 'एक सेकंड'), "
-            "at least one interruption ('--' / overlapping restart), and one self-correction "
-            "(e.g. correcting a minor wording detail)."
+            "at least one interruption ('--' / overlapping restart), and one self-correction."
             if spec.include_noise
             else "Keep this call cleaner with light natural conversational pacing (1-2 mild fillers allowed)."
         )
+        entities: dict[str, Any] = {
+            "agent_name": spec.agent_name,
+            "customer_name": spec.customer_name,
+            f"{spec.primary_id_kind}_id": spec.primary_id,
+        }
+        if spec.ticket_id:
+            entities["ticket_id"] = spec.ticket_id
+        if spec.amount_inr is not None:
+            entities["amount_inr"] = spec.amount_inr
+        if spec.event_date is not None:
+            entities["earlier_event_date"] = spec.event_date
         item_dict: dict[str, Any] = {
             "sample_id": spec.sample_id,
             "domain": spec.domain,
@@ -403,17 +538,9 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
             "target_end_of_call_sentiment": spec.customer_sentiment,
             "length_rule": LENGTH_GUIDANCE[spec.length_bucket],
             "speech_noise_rule": noise_rule,
-            "assigned_entities": {
-                "agent_name": spec.agent_name,
-                "customer_name": spec.customer_name,
-                f"{spec.primary_id_kind}_id": spec.primary_id,
-                "amount_inr": spec.amount_inr,
-                "date": spec.event_date,
-            },
+            "assigned_entities": entities,
             "scenario_hint": spec.scenario,
         }
-        if spec.ticket_id:
-            item_dict["assigned_entities"]["ticket_id"] = spec.ticket_id
         items.append(item_dict)
 
     status_lines = "\n".join(f"- {k}: {v}" for k, v in STATUS_RULES.items())
@@ -424,31 +551,33 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
         "domain, language, customer_sentiment, and call_status.\n\n"
         "Transcript rules:\n"
         "- Format every turn on its own line (separated by an actual newline character) starting with 'Agent:' or 'Customer:'. Never put multiple turns on one line.\n"
-        "- Use ONLY each item's assigned_entities (agent_name, customer_name, exact ID, amount_inr if relevant, date if relevant). "
-        "DO NOT invent or reuse IDs or names from other items.\n"
+        "- Use ONLY the assigned_entities provided for each item (do NOT invent extra amounts, dates, or IDs if omitted!).\n"
         "- Keep ID types strictly matched: ACC-* is ONLY an account ID, ORD-* is ONLY an order ID, POL-* is ONLY a policy ID, TKT-* is ONLY a ticket ID.\n"
         "- SECURITY RULE: Agents NEVER ask customers to read, share, tell, send, or enter OTPs, PINs, passwords, or CVVs. "
-        "For auth/reset, have the customer complete it themselves in the official app/IVR or verify non-secret info (name, registered email, order/account/policy ID, city).\n"
+        "For auth/reset, the customer completes it themselves in the official app/IVR.\n"
         "- Follow each item's speech_noise_rule strictly.\n"
-        "- For 'hindi', use everyday spoken Hindi in Devanagari with common English loanwords (avoid stiff formal Hindi).\n"
-        "- For 'hinglish', BOTH Agent and Customer MUST use natural Hindi words in MOST turns (not English-only sentences).\n"
+        "- For 'hindi', use everyday spoken Hindi in Devanagari with common English loanwords.\n"
+        "- For 'hinglish', BOTH Agent and Customer MUST use natural Hindi words in MOST turns (never English-only).\n"
         "- For 'english', write natural Indian English.\n\n"
-        "English wrap-up note rules:\n"
-        "- ALL 7 note fields must be written in clear English, even when the transcript is Hindi or Hinglish.\n"
-        "- SENTIMENT RULE: " + SENTIMENT_RULE + " Make the customer's final turns clearly match target_end_of_call_sentiment.\n"
+        "English wrap-up note rules (STRICTLY ENFORCED BY AUTOMATED CHECKS):\n"
+        "- NEVER include personal names (agent_name, customer_name, or any first/last name) in ANY note field! "
+        "ALWAYS refer to speakers strictly as 'Customer' and 'Agent'.\n"
+        "- ONLY mention IDs, amounts, and dates in the notes that appear VERBATIM in the transcript.\n"
+        "- DATE RULE: An earlier_event_date (when the customer first tried, paid, ordered, or noticed the issue) "
+        "must NEVER be described as the date of the outcome or resolution!\n"
+        "- ALL 7 note fields must be in clear English, even for Hindi or Hinglish transcripts.\n"
+        "- SENTIMENT RULE: " + SENTIMENT_RULE + "\n"
         "- STRICT GROUNDING & TENSE RULE:\n"
-        "  * Every single claim in the notes must be explicitly present in the transcript.\n"
-        "  * If the agent says 'I will credit / raise / send / create / check', keep it as PLANNED in the notes "
-        "(e.g. 'Agent stated they would credit...', 'Agent offered to create a ticket') UNLESS a later turn in the transcript explicitly confirms it was completed!\n"
-        "  * If the customer restarts a device themselves, do NOT claim the agent performed a remote reboot.\n"
+        "  * If the agent says 'I will credit / raise / send / create / escalate', keep it as PLANNED in the notes "
+        "(e.g. 'Agent stated they would raise...', 'Agent offered to credit...') UNLESS a later turn explicitly confirms it was already completed!\n"
+        "  * For Escalated calls, include a clear confirmation turn (e.g. 'I have created ticket ... and handed it to ...') so the handover is confirmed completed.\n"
+        "  * If the customer restarts a device themselves, do NOT say the agent performed a remote reboot.\n"
         "- call_summary: 2-3 complete sentences, grounded strictly in transcript facts.\n"
-        "- resolution: ONLY what was actually confirmed completed during the call, or 'Not yet resolved' if unresolved.\n"
-        "- next_steps: Preserve the exact stated owner (e.g., Customer, Agent, Fraud team, Billing audit team, Underwriting team), "
-        "specific document names (e.g., Aadhaar card, not generic ID proof), and stated timeline from the transcript, or 'None' if none remain.\n"
-        "- STATUS RULES (strictly obey):\n"
-        f"{status_lines}\n"
-        "- CRITICAL: Any handover to another team (including logistics, courier, NOC, fraud, audit, underwriting, senior, supervisor, claims desk) "
-        "MUST be 'Escalated', even if also pending. Use 'Pending' ONLY when NO handover occurs.\n\n"
+        "- resolution: ONLY what was explicitly confirmed completed during the call, or 'Not yet resolved' if unresolved.\n"
+        "- next_steps: Keep the exact stated owner (e.g., Customer, Agent, Fraud team, Logistics team, Underwriting team), "
+        "specific document names (e.g., Aadhaar card), and stated timeline from the transcript, or 'None' if none remain.\n"
+        "- STATUS RULES:\n"
+        f"{status_lines}\n\n"
         "Items to generate:\n"
         f"{json.dumps(items, ensure_ascii=False, indent=2)}"
     )
@@ -461,7 +590,7 @@ def _protected_tokens_for_spec(spec: CallSpec) -> set[str]:
             tokens.add(raw.lower())
             for part in re.findall(r"[A-Za-z0-9\u0900-\u097f]+", raw):
                 tokens.add(part.lower())
-    if spec.amount_inr:
+    if spec.amount_inr is not None:
         tokens.add(str(spec.amount_inr))
         tokens.add(f"{spec.amount_inr:,}")
     return tokens
@@ -485,7 +614,6 @@ def inject_asr_noise(
     """Apply safe, realistic ASR-style edits ONLY to transcript text.
 
     Never modifies speaker labels, names, IDs, amounts, dates, numbers, or negations.
-    Returns (noisy_transcript, list_of_change_records).
     """
     lines = transcript.splitlines()
     if len(lines) < 2:
@@ -517,7 +645,6 @@ def inject_asr_noise(
         new_body = body
         edit_kind = ""
 
-        # 1) Try a safe homophone / colloquial ASR substitution first.
         for src, dst in subs:
             if spec.language == "hindi":
                 if src in new_body and not _contains_protected_or_negation(src, protected):
@@ -535,7 +662,6 @@ def inject_asr_noise(
                     edit_kind = f"sub:{m.group(0)}->{repl}"
                     break
 
-        # 2) Otherwise drop trailing punctuation or lowercase leading non-protected word.
         if not edit_kind and len(new_body) > 12:
             if new_body[-1] in ".?!" and not new_body[-2].isdigit():
                 new_body = new_body[:-1]
@@ -551,14 +677,19 @@ def inject_asr_noise(
                         new_body = first_w.lower() + first_word_m.group(2)
                         edit_kind = f"lowercase_start:{first_w}"
 
-        # Safety invariants: speaker label intact, negations intact, protected tokens intact.
         if not edit_kind or new_body == body:
             continue
         if negation_count(new_body) != negation_count(body):
             continue
-        # Ensure every protected substring originally in body still appears verbatim in new_body.
         orig_protected_hits = [
-            tok for tok in (spec.agent_name, spec.customer_name, spec.primary_id, spec.ticket_id, spec.event_date, str(spec.amount_inr))
+            tok for tok in (
+                spec.agent_name,
+                spec.customer_name,
+                spec.primary_id,
+                spec.ticket_id,
+                spec.event_date or "",
+                str(spec.amount_inr) if spec.amount_inr is not None else "",
+            )
             if tok and tok in body
         ]
         if any(tok not in new_body for tok in orig_protected_hits):
@@ -598,6 +729,76 @@ def count_hinglish_hindi_turns(transcript: str) -> dict[str, int]:
         "cust_total": cust_total,
         "cust_hindi": cust_hindi,
     }
+
+
+def _extract_normalized_dates(text: str) -> set[tuple[str, str]]:
+    out: set[tuple[str, str]] = set()
+    for day, month in _DATE_MENTION_RE.findall(text):
+        norm_m = _MONTH_MAP.get(month.lower())
+        if norm_m:
+            out.add((str(int(day)), norm_m))
+    return out
+
+
+def _extract_amounts(text: str) -> set[str]:
+    found: set[str] = set()
+    for g1, g2 in _NOTE_AMOUNT_RE.findall(text):
+        raw = g1 or g2
+        if raw:
+            found.add(raw.replace(",", ""))
+    return found
+
+
+def _notes_text(record: dict[str, Any]) -> str:
+    return "\n".join(
+        str(record.get(k, ""))
+        for k in ("call_summary", "customer_issue", "action_taken", "resolution", "next_steps")
+    )
+
+
+def _check_note_grounding(record: dict[str, Any], expected: CallSpec | None) -> list[str]:
+    errors: list[str] = []
+    notes = _notes_text(record)
+    transcript = record.get("transcript", "")
+    tx_no_commas = transcript.replace(",", "")
+
+    # 1) Never allow seeded personal names (first or last name) in notes.
+    banned_names: set[str] = set()
+    if expected is not None:
+        for full in (expected.agent_name, expected.customer_name):
+            for part in re.findall(r"[A-Za-z]+", full):
+                if len(part) >= 3:
+                    banned_names.add(part)
+    # Also check record metadata if saved from a prior run without passing expected.
+    for meta_key in ("agent_name", "customer_name"):
+        val = record.get(meta_key)
+        if isinstance(val, str):
+            for part in re.findall(r"[A-Za-z]+", val):
+                if len(part) >= 3:
+                    banned_names.add(part)
+
+    for name_part in sorted(banned_names):
+        if re.search(rf"\b{re.escape(name_part)}\b", notes, re.IGNORECASE):
+            errors.append(f"note contains personal name {name_part!r} (use 'Customer'/'Agent' only)")
+
+    # 2) Every ID in notes must appear verbatim in transcript.
+    tx_ids = set(_ID_RE.findall(transcript))
+    for note_id in sorted(set(_ID_RE.findall(notes))):
+        if note_id not in tx_ids:
+            errors.append(f"note contains ID {note_id!r} not present in transcript")
+
+    # 3) Every INR amount in notes must appear in transcript (ignoring commas).
+    for amt in sorted(_extract_amounts(notes)):
+        if amt not in tx_no_commas:
+            errors.append(f"note contains amount {amt!r} not present in transcript")
+
+    # 4) Every date in notes must appear in transcript (matching EN/HI months).
+    tx_dates = _extract_normalized_dates(transcript)
+    for day, mon in sorted(_extract_normalized_dates(notes)):
+        if (day, mon) not in tx_dates:
+            errors.append(f"note contains date '{day} {mon}' not present in transcript")
+
+    return errors
 
 
 def validate_record(record: dict[str, Any], expected: CallSpec | None = None) -> list[str]:
@@ -660,7 +861,6 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
                 f"hinglish customer turns lack Hindi words ({stats['cust_hindi']}/{stats['cust_total']})"
             )
 
-    # ID-type mismatch checks (ACC for accounts, ORD for orders, POL for policies, TKT for tickets).
     bad_id_patterns = (
         (r"\baccount(?:\s+(?:number|no|id))?\s*(?:is|:)?\s*(?:ORD|POL|TKT)-", "non-ACC ID used as account"),
         (r"\border(?:\s+(?:number|no|id))?\s*(?:is|:)?\s*(?:ACC|POL|TKT)-", "non-ORD ID used as order"),
@@ -670,6 +870,9 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
     for pat, msg in bad_id_patterns:
         if re.search(pat, transcript, re.IGNORECASE):
             errors.append(f"ID type mismatch: {msg}")
+
+    # Strict grounding & no-personal-names check on notes.
+    errors.extend(_check_note_grounding(record, expected=expected))
 
     try:
         summary = CallSummary(
@@ -721,8 +924,8 @@ _HANDOVER_RE = re.compile(
     r"routed?\s+to|assigned?\s+to\s+(?:the\s+)?(?:senior|supervisor|fraud|audit|noc|billing|claims|underwriting|grievance|courier|partner|logistics)|"
     r"logistics\s+team|dispatch\s+team|back[\s-]office(?:\s+team)?|operations\s+team|backend(?:\s+network)?\s+team|"
     r"fraud\s+(?:team|department|desk)|billing\s+audit|regional\s+noc|senior\s+(?:team|claims|desk|support|manager)|"
-    r"underwriting\s+team|grievance\s+(?:team|desk)|courier\s+partner|supervisor|network\s+team|rf\s+(?:network\s+)?team|medical\s+audit|"
-    r"claims\s+(?:team|desk)|field\s+(?:engineer|team))\b|"
+    r"underwriting\s+team|grievance\s+(?:team|desk|cell)|courier\s+partner|supervisor|network\s+team|rf\s+(?:network\s+)?team|medical\s+audit|"
+    r"claims\s+(?:team|desk)|field\s+(?:engineer|team|dispatch)|reconciliation\s+team|disputes?\s+team|security\s+compliance|refund\s+team|loan\s+operations)\b|"
     r"ट्रांसफर|फॉरवर्ड|एस्केलेट|फ्रॉड\s+(?:विभाग|टीम)|वरिष्ठ|दूसरी\s+टीम|अंडरराइटिंग|लॉजिस्टिक्स\s+टीम|एनओसी\s+टीम",
     re.IGNORECASE,
 )
@@ -730,21 +933,21 @@ _NEGATED_HANDOVER_RE = re.compile(
     r"\b(no\s+(?:team\s+)?handover|without\s+handover|not\s+escalat\w*|no\s+escalation|same\s+(?:support\s+)?(?:team|agent))\b",
     re.IGNORECASE,
 )
+_POOL_FIRST_LAST_RE = re.compile(
+    r"\b(" + "|".join(sorted(set(AGENT_NAME_POOL) | set(CUSTOMER_LAST_NAMES), key=len, reverse=True)) + r")\b"
+)
 
 
 def flag_record_for_review(record: dict[str, Any]) -> list[str]:
-    """Return non-fatal review warnings for OTP/PIN asks and likely status mismatches."""
+    """Return non-fatal review warnings for OTP/PIN asks, status mismatches, and stray names in notes."""
     flags: list[str] = []
     transcript = record.get("transcript", "")
     status = record.get("call_status", "")
     resolution = record.get("resolution", "")
     action_taken = record.get("action_taken", "")
+    notes = _notes_text(record)
 
-    agent_lines = [
-        line.strip()
-        for line in transcript.splitlines()
-        if line.strip().startswith("Agent:")
-    ]
+    agent_lines = [line.strip() for line in transcript.splitlines() if line.strip().startswith("Agent:")]
     for line in agent_lines:
         if _SECRET_WORD_RE.search(line) and _ASK_VERB_RE.search(line):
             if not _NEGATED_SHARE_RE.search(line):
@@ -764,6 +967,10 @@ def flag_record_for_review(record: dict[str, Any]) -> list[str]:
         flags.append("likely status mismatch: 'Escalated' but no clear handover/escalation language detected")
     if status == "Resolved" and resolution.strip().lower() == "not yet resolved":
         flags.append("likely status mismatch: 'Resolved' but resolution is 'Not yet resolved'")
+
+    stray_names = sorted(set(_POOL_FIRST_LAST_RE.findall(notes)))
+    if stray_names:
+        flags.append(f"possible personal name(s) in notes: {stray_names}")
 
     return flags
 
@@ -818,20 +1025,14 @@ def _is_daily_or_billing_error(status_code: int, body_text: str) -> bool:
     if status_code == 402:
         return True
     quota_markers = (
-        "perday",
-        "per_day",
-        "per day",
-        "requestsperday",
-        "generaterequestsperday",
-        "billing",
-        "payment required",
+        "perday", "per_day", "per day", "requestsperday",
+        "generaterequestsperday", "billing", "payment required",
         "quota exceeded for metric",
     )
     return any(marker in lowered for marker in quota_markers)
 
 
 def load_env_file(env_path: Path = DEFAULT_ENV_FILE) -> dict[str, str]:
-    """Parse simple KEY=VALUE lines from a local .env file without mutating os.environ."""
     values: dict[str, str] = {}
     if not env_path.exists():
         return values
@@ -852,7 +1053,6 @@ def load_env_file(env_path: Path = DEFAULT_ENV_FILE) -> dict[str, str]:
 
 
 def resolve_api_key(env_path: Path = DEFAULT_ENV_FILE) -> str | None:
-    """Read GEMINI_API_KEY / GOOGLE_API_KEY from env or .env without printing it."""
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if key:
         return key.strip() or None
@@ -881,10 +1081,7 @@ def call_gemini_generate(
         url,
         data=data,
         method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "x-goog-api-key": api_key,
-        },
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -893,14 +1090,13 @@ def call_gemini_generate(
                 k: v for k, v in resp.headers.items() if "ratelimit" in k.lower() or "quota" in k.lower()
             }
     except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")
-        err_body = err_body.replace(api_key, "[REDACTED]")
+        err_body = exc.read().decode("utf-8", errors="replace").replace(api_key, "[REDACTED]")
         if _is_daily_or_billing_error(exc.code, err_body):
             raise QuotaExhaustedError(f"HTTP {exc.code}: {err_body[:400]}") from exc
         if exc.code == 429 or 500 <= exc.code < 600:
-            retry_after = _extract_retry_delay(err_body, exc.headers)
             raise TransientAPIError(
-                f"HTTP {exc.code}: {err_body[:400]}", retry_after=retry_after
+                f"HTTP {exc.code}: {err_body[:400]}",
+                retry_after=_extract_retry_delay(err_body, exc.headers),
             ) from exc
         raise RuntimeError(f"HTTP {exc.code}: {err_body[:400]}") from exc
     except urllib.error.URLError as exc:
@@ -1028,8 +1224,6 @@ def check_jsonl_file(path: Path) -> int:
 
 
 class _RateLimiter:
-    """Thread-safe minimum-interval limiter shared across concurrent workers."""
-
     def __init__(self, min_interval_seconds: float, sleeper: Callable[[float], None] = time.sleep) -> None:
         self._min_interval = max(0.0, min_interval_seconds)
         self._sleeper = sleeper
@@ -1056,6 +1250,7 @@ def run_generation(
     min_interval_seconds: float = DEFAULT_MIN_INTERVAL_SECONDS,
     max_retries: int = DEFAULT_MAX_RETRIES,
     max_workers: int = DEFAULT_MAX_WORKERS,
+    max_calls: int | None = None,
     caller: Callable[[str, str, str], tuple[list[dict[str, Any]], dict[str, str], dict[str, int]]] | None = None,
     sleeper: Callable[[float], None] = time.sleep,
 ) -> int:
@@ -1070,10 +1265,13 @@ def run_generation(
     existing = load_existing_records(output_path)
     done_ids = {r["sample_id"] for r in existing if isinstance(r.get("sample_id"), str)}
 
-    pending = [spec for spec in specs if spec.sample_id not in done_ids]
+    target_total = len(specs) if max_calls is None else min(len(specs), max_calls)
+    remaining_needed = max(0, target_total - len(done_ids))
+    pending = [spec for spec in specs if spec.sample_id not in done_ids][:remaining_needed]
     print(
-        f"Plan: {len(specs)} total | {len(done_ids)} already saved | {len(pending)} remaining "
-        f"| batch_size={batch_size} | max_workers={max_workers} | timeout={DEFAULT_TIMEOUT_SECONDS:.0f}s | model={model}"
+        f"Plan: {len(specs)} total | target_cap={target_total} | {len(done_ids)} already saved "
+        f"| {len(pending)} queued | batch_size={batch_size} | max_workers={max_workers} "
+        f"| timeout={DEFAULT_TIMEOUT_SECONDS:.0f}s | model={model}"
     )
     if not pending:
         return check_jsonl_file(output_path)
@@ -1086,18 +1284,12 @@ def run_generation(
     hard_error = threading.Event()
     total_saved = len(done_ids)
     requests_made = 0
-    usage_totals = {
-        "prompt_tokens": 0,
-        "output_tokens": 0,
-        "thoughts_tokens": 0,
-        "total_tokens": 0,
-    }
+    usage_totals = {"prompt_tokens": 0, "output_tokens": 0, "thoughts_tokens": 0, "total_tokens": 0}
 
     def process_batch(b_idx: int, batch: list[CallSpec]) -> None:
         nonlocal total_saved, requests_made
         if stop_event.is_set():
             return
-
         prompt = build_prompt(batch)
         spec_by_id = {s.sample_id: s for s in batch}
         print(
@@ -1134,7 +1326,7 @@ def run_generation(
                 with state_lock:
                     print(
                         f"STOP: Free-tier quota exhausted or billing required. "
-                        f"Progress saved ({total_saved}/{len(specs)} records in {output_path}).\n"
+                        f"Progress saved ({total_saved}/{target_total} records in {output_path}).\n"
                         f"  Details: {exc}\n"
                         f"  Re-run the same command after quota resets to resume.",
                         file=sys.stderr,
@@ -1151,7 +1343,7 @@ def run_generation(
                     with state_lock:
                         print(
                             f"STOP: Exhausted {max_retries} retries on transient error in batch {b_idx}. "
-                            f"Progress saved ({total_saved}/{len(specs)} records in {output_path}).\n"
+                            f"Progress saved ({total_saved}/{target_total} records in {output_path}).\n"
                             f"  Details: {exc}",
                             file=sys.stderr,
                             flush=True,
@@ -1192,13 +1384,9 @@ def run_generation(
 
             errs = validate_record(item, expected=expected)
             if errs:
-                preview = ""
-                if any("turns" in e for e in errs) and isinstance(item.get("transcript"), str):
-                    preview = f" [preview={item['transcript'][:100]!r}]"
-                skipped_errors.append(f"{sid}: {'; '.join(errs)}{preview}")
+                skipped_errors.append(f"{sid}: {'; '.join(errs)}")
                 continue
 
-            # Inject safe ASR noise ONLY into transcripts (never notes or protected tokens).
             noise_changes: list[dict[str, Any]] = []
             if expected.include_noise:
                 noisy_tx, noise_changes = inject_asr_noise(item["transcript"], expected)
@@ -1206,9 +1394,12 @@ def run_generation(
 
             item["model"] = model
             item["batch_id"] = expected.batch_id
+            item["scenario_key"] = expected.scenario_key
             item["length_bucket"] = expected.length_bucket
             item["noise_requested"] = expected.include_noise
             item["full_fake_id_requested"] = expected.use_full_fake_id
+            item["agent_name"] = expected.agent_name
+            item["customer_name"] = expected.customer_name
             item["primary_id"] = expected.primary_id
             if expected.ticket_id:
                 item["ticket_id"] = expected.ticket_id
@@ -1225,7 +1416,7 @@ def run_generation(
                 append_records(output_path, valid_to_save)
                 total_saved += len(valid_to_save)
                 print(
-                    f"  [Batch {b_idx}] Saved {len(valid_to_save)} valid record(s) (total: {total_saved}/{len(specs)}).",
+                    f"  [Batch {b_idx}] Saved {len(valid_to_save)} valid record(s) (total: {total_saved}/{target_total}).",
                     flush=True,
                 )
         if skipped_errors:
@@ -1265,27 +1456,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--mode",
-        choices=("review", "test10"),
-        default="review",
-        help="Generation preset: 'review' (20 samples) or 'test10' (10-call batch test).",
+        choices=("test10_v4", "full"),
+        default="test10_v4",
+        help="Generation preset: 'test10_v4' (10-call check batch) or 'full' (5,000 calls).",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("data/samples/review_20_v3.jsonl"),
-        help="Output JSONL path (default: data/samples/review_20_v3.jsonl).",
+        default=Path("data/samples/review_10_v4.jsonl"),
+        help="Output JSONL path.",
     )
-    parser.add_argument(
-        "--model",
-        default=DEFAULT_MODEL,
-        help=f"Gemini model ID (default: {DEFAULT_MODEL}).",
-    )
-    parser.add_argument(
-        "--batch-size",
-        type=int,
-        default=DEFAULT_BATCH_SIZE,
-        help=f"Calls requested per API call (default: {DEFAULT_BATCH_SIZE}).",
-    )
+    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Gemini model ID (default: {DEFAULT_MODEL}).")
+    parser.add_argument("--batch-size", type=int, default=10, help="Calls per API request (default: 10).")
     parser.add_argument(
         "--min-interval-seconds",
         type=float,
@@ -1296,7 +1478,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-workers",
         type=int,
         default=DEFAULT_MAX_WORKERS,
-        help=f"Maximum concurrent API requests (1-{MAX_ALLOWED_WORKERS}, default: {DEFAULT_MAX_WORKERS}).",
+        help=f"Max concurrent API requests (1-{MAX_ALLOWED_WORKERS}, default: {DEFAULT_MAX_WORKERS}).",
     )
     parser.add_argument(
         "--max-retries",
@@ -1304,12 +1486,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MAX_RETRIES,
         help=f"Retries per transient 429/5xx error (default: {DEFAULT_MAX_RETRIES}).",
     )
-    parser.add_argument(
-        "--check-only",
-        type=Path,
-        default=None,
-        help="Validate an existing JSONL file without making any API calls.",
-    )
+    parser.add_argument("--target-calls", type=int, default=5_000, help="Total calls for --mode full (default: 5000).")
+    parser.add_argument("--max-calls", type=int, default=None, help="Pause cleanly after saving this many total records.")
+    parser.add_argument("--check-only", type=Path, default=None, help="Validate an existing JSONL file offline.")
     return parser
 
 
@@ -1327,16 +1506,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     api_key = resolve_api_key()
     if not api_key:
         print(
-            "FAIL: GEMINI_API_KEY (or GOOGLE_API_KEY) is not set in the environment or .env. "
-            "Add your free-tier Google AI Studio API key (no billing) to .env and re-run.",
+            "FAIL: GEMINI_API_KEY (or GOOGLE_API_KEY) is not set in the environment or .env.",
             file=sys.stderr,
         )
         return EXIT_ERROR
 
-    if args.mode == "test10":
-        specs = build_test10_specs()
+    if args.mode == "full":
+        specs = build_full_specs(target_calls=args.target_calls, batch_size=args.batch_size)
     else:
-        specs = build_review_specs(batch_size=args.batch_size, prefix="review_v3")
+        specs = build_test10_v4_specs()
     return run_generation(
         specs=specs,
         output_path=args.output,
@@ -1346,6 +1524,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         min_interval_seconds=args.min_interval_seconds,
         max_retries=args.max_retries,
         max_workers=args.max_workers,
+        max_calls=args.max_calls,
     )
 
 
