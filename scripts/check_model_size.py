@@ -4,10 +4,11 @@
 By default, checks ``models/final`` against a strict decimal limit of
 100 MB (100,000,000 bytes). Exits with status 0 only when the folder exists,
 contains at least one non-hidden file (or symlink target), has no broken
-symlinks, and its total size is strictly less than the limit.
+symlinks, contains no unpulled Git LFS pointer files, and its total size is
+strictly less than the limit.
 
-Git LFS pointer files are detected so an unpulled clone reports the real
-referenced object size instead of the tiny pointer text file.
+Git LFS pointer files are detected, their referenced object sizes are shown in
+the report, and the check fails so unpulled weights cannot pass silently.
 """
 
 from __future__ import annotations
@@ -21,7 +22,8 @@ from typing import Sequence
 BYTES_PER_MB = 1_000_000
 BYTES_PER_MIB = 1_024 * 1_024
 DEFAULT_MODEL_DIR = Path("models/final")
-DEFAULT_MAX_MB = 100.0
+DEFAULT_MAX_BYTES = 100_000_000
+DEFAULT_MAX_MB = DEFAULT_MAX_BYTES / BYTES_PER_MB
 LFS_POINTER_HEADER = "version https://git-lfs.github.com/spec/v1"
 LFS_POINTER_MAX_BYTES = 1024
 
@@ -141,6 +143,17 @@ def check_model_dir(
 
     print(format_report(model_dir, entries, max_bytes))
 
+    failed = False
+    lfs_pointers = [entry for entry in entries if entry.is_lfs_pointer]
+    if lfs_pointers:
+        print(
+            "FAIL: unpulled Git LFS pointer file(s) detected (run 'git lfs pull'):",
+            file=sys.stderr,
+        )
+        for entry in lfs_pointers:
+            print(f"  - {entry.relative_path}", file=sys.stderr)
+        failed = True
+
     total_bytes = sum(entry.size_bytes for entry in entries)
     if total_bytes >= max_bytes:
         over_bytes = total_bytes - max_bytes
@@ -149,6 +162,9 @@ def check_model_dir(
             f"({over_bytes / BYTES_PER_MB:.3f} MB).",
             file=sys.stderr,
         )
+        failed = True
+
+    if failed:
         return 1
 
     remaining_bytes = max_bytes - total_bytes
@@ -176,8 +192,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--max-mb",
         type=float,
-        default=DEFAULT_MAX_MB,
-        help=f"Strict upper limit in decimal MB (1 MB = 1,000,000 bytes; default: {DEFAULT_MAX_MB})",
+        default=None,
+        help=(
+            "Strict upper limit in decimal MB "
+            f"(1 MB = 1,000,000 bytes; default: {DEFAULT_MAX_MB:g} MB / {DEFAULT_MAX_BYTES:,} bytes)"
+        ),
     )
     parser.add_argument(
         "--allow-empty",
@@ -195,10 +214,13 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.max_mb <= 0:
-        print(f"FAIL: --max-mb must be positive, got {args.max_mb}.", file=sys.stderr)
-        return 1
-    max_bytes = int(args.max_mb * BYTES_PER_MB)
+    if args.max_mb is None:
+        max_bytes = DEFAULT_MAX_BYTES
+    else:
+        if args.max_mb <= 0:
+            print(f"FAIL: --max-mb must be positive, got {args.max_mb}.", file=sys.stderr)
+            return 1
+        max_bytes = round(args.max_mb * BYTES_PER_MB)
     return check_model_dir(
         model_dir=args.model_dir,
         max_bytes=max_bytes,

@@ -68,7 +68,27 @@ def test_counts_git_lfs_pointer_real_size(tmp_path: Path) -> None:
     result = run_check(str(tmp_path))
     assert result.returncode == 1
     assert "[LFS pointer]" in result.stdout
-    assert "FAIL:" in result.stderr
+    assert "unpulled Git LFS pointer" in result.stderr
+    assert ">= limit" in result.stderr
+
+
+def test_fails_on_git_lfs_pointer_even_under_limit(tmp_path: Path) -> None:
+    pointer = (
+        "version https://git-lfs.github.com/spec/v1\n"
+        "oid sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210\n"
+        "size 50000000\n"
+    )
+    (tmp_path / "model.bin").write_text(pointer, encoding="ascii")
+    write_sparse_file(tmp_path / "config.json", 500)
+
+    result = run_check(str(tmp_path))
+    assert result.returncode == 1
+    assert "[LFS pointer]" in result.stdout
+    assert "50,000,500 bytes" in result.stdout
+    assert "unpulled Git LFS pointer" in result.stderr
+    assert "model.bin" in result.stderr
+    assert "git lfs pull" in result.stderr
+    assert ">= limit" not in result.stderr
 
 
 def test_fails_on_empty_folder_unless_allowed(tmp_path: Path) -> None:
