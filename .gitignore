@@ -1,0 +1,70 @@
+# Secrets, credentials, and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.netrc
+.hf_token
+hf_token*
+*.token
+secrets/
+credentials*.json
+huggingface/token
+
+# Large datasets and archives (never commit datasets > 50 MB)
+data/raw/
+data/processed/
+data/cache/
+*.parquet
+*.arrow
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.gz
+*.xz
+*.bz2
+*.7z
+
+# Training checkpoints and intermediate models (final weights live in models/final via Git LFS)
+checkpoints/
+checkpoint-*/
+runs/
+outputs/
+wandb/
+logs/
+models/*
+!models/final/
+models/checkpoints/
+models/raw/
+models/pruned/
+models/finetuned/
+models/tmp/
+*.ckpt
+*.tfevents.*
+
+# Caches and temporary files
+.cache/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

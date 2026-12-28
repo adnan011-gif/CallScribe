@@ -1,0 +1,8 @@
+# Track final model weights and SentencePiece model files with Git LFS.
+# Small JSON/TXT configs and tokenizer metadata stay in normal Git.
+models/final/**/*.bin filter=lfs diff=lfs merge=lfs -text
+models/final/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
+models/final/**/*.model filter=lfs diff=lfs merge=lfs -text
+models/final/**/*.pt filter=lfs diff=lfs merge=lfs -text
+models/final/**/*.pth filter=lfs diff=lfs merge=lfs -text
+models/final/**/*.onnx filter=lfs diff=lfs merge=lfs -text
