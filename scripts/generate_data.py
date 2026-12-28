@@ -50,6 +50,8 @@ if str(SRC_DIR) not in sys.path:
 
 from callscribe.schema import (  # noqa: E402
     CALL_STATUS_VALUES,
+    DEFAULT_RESOLUTION,
+    RESOLUTION_RULE,
     SENTIMENT_RULE,
     SENTIMENT_VALUES,
     STATUS_RULES,
@@ -564,16 +566,19 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
         "ALWAYS refer to speakers strictly as 'Customer' and 'Agent'.\n"
         "- ONLY mention IDs, amounts, and dates in the notes that appear VERBATIM in the transcript.\n"
         "- DATE RULE: An earlier_event_date (when the customer first tried, paid, ordered, or noticed the issue) "
-        "must NEVER be described as the date of the outcome or resolution!\n"
+        "must NEVER be described as the date of the outcome or resolution! Keep the exact meaning "
+        "('ordered on', 'expected delivery on', 'marked delivered on'); if unclear, leave the date out.\n"
         "- ALL 7 note fields must be in clear English, even for Hindi or Hinglish transcripts.\n"
         "- SENTIMENT RULE: " + SENTIMENT_RULE + "\n"
         "- STRICT GROUNDING & TENSE RULE:\n"
-        "  * If the agent says 'I will credit / raise / send / create / escalate', keep it as PLANNED in the notes "
-        "(e.g. 'Agent stated they would raise...', 'Agent offered to credit...') UNLESS a later turn explicitly confirms it was already completed!\n"
+        "  * 'kar raha/rahi hoon' / 'bhej raha/rahi hoon' / 'bana raha/rahi hoon' means IN PROGRESS — write 'is escalating' / 'is sending' / 'is creating', NOT 'escalated' / 'sent' / 'created' unless a later turn explicitly confirms completion!\n"
+        "  * 'kar dungi/dunga' / 'bhej dungi/dunga' / 'I will credit / raise / send' means PLANNED — write 'plans to ...' / 'stated they would ...', NOT past tense!\n"
+        "  * Use past tense ONLY for actions explicitly confirmed completed in the transcript.\n"
+        "  * Never claim 'collected address/document' unless the customer actually stated/submitted it on the call.\n"
         "  * For Escalated calls, include a clear confirmation turn (e.g. 'I have created ticket ... and handed it to ...') so the handover is confirmed completed.\n"
         "  * If the customer restarts a device themselves, do NOT say the agent performed a remote reboot.\n"
         "- call_summary: 2-3 complete sentences, grounded strictly in transcript facts.\n"
-        "- resolution: ONLY what was explicitly confirmed completed during the call, or 'Not yet resolved' if unresolved.\n"
+        "- resolution: " + RESOLUTION_RULE + " For Resolved calls, write only what was confirmed fixed.\n"
         "- next_steps: Keep the exact stated owner (e.g., Customer, Agent, Fraud team, Logistics team, Underwriting team), "
         "specific document names (e.g., Aadhaar card), and stated timeline from the transcript, or 'None' if none remain.\n"
         "- STATUS RULES:\n"
@@ -870,6 +875,13 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
     for pat, msg in bad_id_patterns:
         if re.search(pat, transcript, re.IGNORECASE):
             errors.append(f"ID type mismatch: {msg}")
+
+    # Resolution rule: Pending and Escalated MUST be exactly "Not yet resolved".
+    if record["call_status"] in ("Pending", "Escalated") and record["resolution"].strip() != DEFAULT_RESOLUTION:
+        errors.append(
+            f"status {record['call_status']!r} requires resolution {DEFAULT_RESOLUTION!r}, "
+            f"got {record['resolution']!r}"
+        )
 
     # Strict grounding & no-personal-names check on notes.
     errors.extend(_check_note_grounding(record, expected=expected))
@@ -1381,6 +1393,10 @@ def run_generation(
                 and "\\n" in item["transcript"]
             ):
                 item["transcript"] = item["transcript"].replace("\\n", "\n")
+
+            # Enforce exact canonical resolution for Pending and Escalated before validation.
+            if item.get("call_status") in ("Pending", "Escalated"):
+                item["resolution"] = DEFAULT_RESOLUTION
 
             errs = validate_record(item, expected=expected)
             if errs:

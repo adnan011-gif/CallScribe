@@ -36,6 +36,10 @@ SENTIMENT_RULE = (
     "Calm acceptance or polite closure without warmth or complaint is Neutral."
 )
 
+RESOLUTION_RULE = (
+    'For every Pending and Escalated call, Resolution must be exactly "Not yet resolved".'
+)
+
 
 @dataclass(frozen=True)
 class CallSummary:
