@@ -1,5 +1,7 @@
 {
-  "input": "data/generated/callscribe_5000.jsonl",
+  "inputs": [
+    "data/generated/callscribe_5000.jsonl"
+  ],
   "total_records": 3960,
   "train": {
     "count": 2751,
@@ -20,6 +22,11 @@
       "Escalated": 991,
       "Pending": 855,
       "Resolved": 905
+    },
+    "sentiments": {
+      "Negative": 1322,
+      "Neutral": 717,
+      "Positive": 712
     }
   },
   "val": {
@@ -41,6 +48,11 @@
       "Escalated": 136,
       "Pending": 197,
       "Resolved": 264
+    },
+    "sentiments": {
+      "Negative": 136,
+      "Neutral": 332,
+      "Positive": 129
     }
   },
   "test": {
@@ -62,6 +74,11 @@
       "Escalated": 203,
       "Pending": 273,
       "Resolved": 136
+    },
+    "sentiments": {
+      "Negative": 202,
+      "Neutral": 342,
+      "Positive": 68
     }
   },
   "cross_split_checks": {

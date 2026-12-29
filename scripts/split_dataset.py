@@ -230,20 +230,28 @@ def summarize_split(name: str, rows: Sequence[dict]) -> dict:
         "domains": dict(sorted(Counter(r["domain"] for r in rows).items())),
         "languages": dict(sorted(Counter(r["language"] for r in rows).items())),
         "statuses": dict(sorted(Counter(r["call_status"] for r in rows).items())),
+        "sentiments": dict(sorted(Counter(r["customer_sentiment"] for r in rows).items())),
     }
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Split dataset by scenario and check cross-split near-duplicates.")
-    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
+    parser.add_argument("--input", type=Path, nargs="+", default=[DEFAULT_INPUT])
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
-    parser.add_argument("--val-ratio", type=float, default=0.10)
-    parser.add_argument("--test-ratio", type=float, default=0.10)
+    parser.add_argument("--val-ratio", type=float, default=0.15)
+    parser.add_argument("--test-ratio", type=float, default=0.15)
     parser.add_argument("--seed", type=int, default=20261229)
     parser.add_argument("--near-dup-threshold", type=float, default=0.50)
     args = parser.parse_args(argv)
 
-    records = [json.loads(l) for l in args.input.read_text(encoding="utf-8").splitlines() if l.strip()]
+    records: list[dict] = []
+    for p in args.input:
+        if not p.exists():
+            continue
+        records.extend(json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip())
+    if not records:
+        print(f"FAIL: no records loaded from {args.input}", file=sys.stderr)
+        return 1
     train, val, test = split_by_scenario(
         records, val_ratio=args.val_ratio, test_ratio=args.test_ratio, seed=args.seed
     )
@@ -254,7 +262,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_jsonl(args.out_dir / "test.jsonl", test)
 
     report = {
-        "input": str(args.input),
+        "inputs": [str(p) for p in args.input],
         "total_records": len(records),
         "train": summarize_split("train", train),
         "val": summarize_split("val", val),
@@ -263,6 +271,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     }
     (args.out_dir / "split_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
+
+    expected_statuses = {"Resolved", "Pending", "Escalated"}
+    expected_sentiments = {"Positive", "Neutral", "Negative"}
+    val_statuses = set(report["val"]["statuses"].keys())
+    val_sentiments = set(report["val"]["sentiments"].keys())
+    if val_statuses != expected_statuses or val_sentiments != expected_sentiments:
+        print(
+            f"FAIL: val split missing required statuses/sentiments: "
+            f"statuses={val_statuses}, sentiments={val_sentiments}",
+            file=sys.stderr,
+        )
+        return 1
 
     if dup_report["scenario_overlap_count"] > 0 or dup_report["exact_cross_split_dups"] > 0:
         print("FAIL: scenario overlap or exact duplicates found across splits!", file=sys.stderr)
