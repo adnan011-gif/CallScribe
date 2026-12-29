@@ -46,9 +46,7 @@ def test_outcomes_by_status_have_no_leaked_instruction_templates() -> None:
         for outcome, hint, _sent in entries:
             fake = {
                 "call_summary": outcome,
-                "customer_issue": "Test issue",
                 "action_taken": outcome,
-                "resolution": "Not yet resolved" if status != "Resolved" else "Fixed.",
                 "next_steps": hint,
             }
             leaks = gd.find_instruction_leaks(fake)

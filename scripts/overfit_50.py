@@ -2,7 +2,7 @@
 """Overfit a pruned google/mt5-small model on 50 clean CallScribe records.
 
 Uses SentencePiece directly (avoiding transformers 5.x T5Tokenizer regression)
-to prove the pruned model + tokenizer + 7-field output template can memorize
+to prove the pruned model + tokenizer + 5-field output template can memorize
 50 real English, Hindi, and Hinglish calls.
 """
 
@@ -124,9 +124,7 @@ def main() -> int:
 
     required_labels = [
         "Call Summary:",
-        "Customer Issue:",
         "Action Taken:",
-        "Resolution:",
         "Next Steps:",
         "Customer Sentiment:",
         "Call Status:",
@@ -151,7 +149,7 @@ def main() -> int:
         has_all = all(lbl in pred for lbl in required_labels)
         if has_all:
             exact_fields_ok += 1
-        print(f"--- [{records[idx]['sample_id']} | {records[idx]['language']}] all_7_labels={has_all} ---")
+        print(f"--- [{records[idx]['sample_id']} | {records[idx]['language']}] all_5_labels={has_all} ---")
         print("TARGET:\n" + targets[idx])
         print("PRED:\n" + pred)
 

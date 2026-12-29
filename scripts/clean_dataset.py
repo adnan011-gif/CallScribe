@@ -2,10 +2,9 @@
 """Deterministically clean CallScribe JSONL records without any API calls.
 
 Enforces:
-1. Resolution is exactly "Not yet resolved" for every Pending and Escalated record.
-2. Specific known grounding fix for cs_00258 (no ungrounded "collected address" claim).
-3. Date-role fixes where transcript clearly states ordered/expected delivery date
-   (including cs_00095, cs_00335, cs_00393, cs_00394).
+1. Trim records to the canonical 5-field schema (drop legacy customer_issue and resolution).
+2. Specific known grounding fix for cs_00258 and the 5 remaining cs_* instruction leaks.
+3. Date-role fixes where transcript clearly states ordered/expected delivery date.
 4. Tense alignment: when agent uses in-progress ('kar raha/rahi hoon', 'bhej raha/rahi hoon',
    'bana raha/rahi hoon', etc.) or planned ('kar dungi/dunga', 'bhej dungi/dunga') phrasing
    WITHOUT a confirming completion phrase for that action, notes are rewritten to in-progress
@@ -29,7 +28,6 @@ for _p in (SRC_DIR, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from callscribe.schema import DEFAULT_RESOLUTION  # noqa: E402
 import generate_data as gd  # noqa: E402
 
 _INPROG_ESCALATE_RE = re.compile(
@@ -96,7 +94,7 @@ _ORDERED_TX_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Explicit manual overrides for confirmed factual fixes from audit.
+# Explicit manual overrides for confirmed factual & instruction-leak fixes from audit.
 EXPLICIT_FIXES: dict[str, dict[str, str]] = {
     "cs_00258": {
         "call_summary": (
@@ -108,10 +106,36 @@ EXPLICIT_FIXES: dict[str, dict[str, str]] = {
             "Agent checked ticket TKT-77790598, requested delivery address confirmation, "
             "and stated they will note the address and send it to the dispatch team."
         ),
-        "resolution": DEFAULT_RESOLUTION,
         "next_steps": (
             "Customer to provide the updated delivery address; Agent plans to update it and "
             "send to the dispatch team, with delivery expected in 5-7 days after update."
+        ),
+    },
+    "cs_00509": {
+        "call_summary": (
+            "Customer reported a delay in delivery for order ORD-79006377 from 16 May. "
+            "Agent created ticket TKT-48125089 and instructed the customer to provide a landmark "
+            "by tomorrow to follow up."
+        ),
+    },
+    "cs_00749": {
+        "action_taken": "Agent created a support ticket and kept the ticket open for follow-up.",
+    },
+    "cs_01649": {
+        "call_summary": (
+            "Customer reported a delayed delivery for order ORD-68880428 from 11 May. "
+            "Agent created ticket TKT-62017195 and requested the customer to provide a landmark "
+            "by tomorrow to facilitate delivery, keeping the ticket open for follow-up."
+        ),
+    },
+    "cs_02238": {
+        "next_steps": "Agent to initiate dispatch within 5 days.",
+    },
+    "cs_03869": {
+        "call_summary": (
+            "Customer reported a delay in delivery for order ORD-31163410 placed on 9 July. "
+            "The Agent created ticket TKT-20427940 and requested the customer to provide a landmark "
+            "by tomorrow for follow-up."
         ),
     },
 }
@@ -128,18 +152,18 @@ def clean_record(record: dict[str, Any]) -> tuple[dict[str, Any] | None, list[st
     changes: list[str] = []
     sid = rec.get("sample_id", "")
 
-    # 1. Explicit verified audit fix (e.g. cs_00258).
+    # 1. Explicit verified audit fixes (cs_00258 + 5 cs_* instruction-leak fixes).
     if sid in EXPLICIT_FIXES:
         for k, v in EXPLICIT_FIXES[sid].items():
             if rec.get(k) != v:
                 rec[k] = v
                 changes.append(f"explicit_fix:{k}")
 
-    # 2. Enforce exact resolution = "Not yet resolved" for all Pending and Escalated records.
-    if rec.get("call_status") in ("Pending", "Escalated"):
-        if rec.get("resolution") != DEFAULT_RESOLUTION:
-            rec["resolution"] = DEFAULT_RESOLUTION
-            changes.append("resolution_normalized")
+    # 2. Trim legacy removed fields (5-field schema: drop customer_issue & resolution).
+    for removed_key in ("customer_issue", "resolution"):
+        if removed_key in rec:
+            del rec[removed_key]
+            changes.append(f"trimmed_field:{removed_key}")
 
     tx = rec.get("transcript", "")
     agent_tx = "\n".join(line for line in tx.splitlines() if line.strip().startswith("Agent:"))
@@ -148,7 +172,7 @@ def clean_record(record: dict[str, Any]) -> tuple[dict[str, Any] | None, list[st
     exp_m = _EXPECTED_DELIVERY_TX_RE.search(tx)
     if exp_m:
         date_str = exp_m.group(1)
-        for field in ("call_summary", "customer_issue"):
+        for field in ("call_summary",):
             val = rec.get(field, "")
             for bad_pat in (
                 rf"(?:placed|ordered|marked\s+(?:as\s+)?delivered|delivered)\s+on\s+{re.escape(date_str)}",
@@ -165,7 +189,7 @@ def clean_record(record: dict[str, Any]) -> tuple[dict[str, Any] | None, list[st
     ord_m = _ORDERED_TX_RE.search(tx)
     if ord_m:
         date_str = ord_m.group(1) or ord_m.group(2)
-        for field in ("call_summary", "customer_issue"):
+        for field in ("call_summary",):
             val = rec.get(field, "")
             new_val, hit = _rewrite_verb(
                 val,

@@ -106,14 +106,14 @@ def has_repetition_loop(text: str, hit_max_len: bool = False) -> bool:
 def _notes_from_record(rec: dict) -> str:
     return " ".join(
         str(rec.get(k, ""))
-        for k in ("call_summary", "customer_issue", "action_taken", "resolution", "next_steps")
+        for k in ("call_summary", "action_taken", "next_steps")
     )
 
 
 def _notes_from_parsed(parsed: dict[str, str]) -> str:
     return " ".join(
         parsed.get(k, "")
-        for k in ("Call Summary", "Customer Issue", "Action Taken", "Resolution", "Next Steps")
+        for k in ("Call Summary", "Action Taken", "Next Steps")
     )
 
 
@@ -181,7 +181,6 @@ def evaluate_config(
             "schema_ok": 0,
             "status_ok": 0,
             "sent_ok": 0,
-            "res_exact": 0,
             "id_applicable": 0,
             "id_exact": 0,
             "id_all_exact": 0,
@@ -217,7 +216,6 @@ def evaluate_config(
         schema_ok = len(parsed) == len(OUTPUT_FIELDS)
         st_ok = parsed.get("Call Status", "") == r["call_status"]
         sent_ok = parsed.get("Customer Sentiment", "") == r["customer_sentiment"]
-        res_ok = parsed.get("Resolution", "").strip() == r["resolution"].strip()
         loop = has_within_field_loop(parsed, hit_max_len=hit_max)
         old_loop = has_repetition_loop(pred_text, hit_max_len=(len(hyp_pieces) >= max_decoding_length))
 
@@ -239,7 +237,6 @@ def evaluate_config(
             if schema_ok: b["schema_ok"] += 1
             if st_ok: b["status_ok"] += 1
             if sent_ok: b["sent_ok"] += 1
-            if res_ok: b["res_exact"] += 1
             if loop: b["rep_loops"] += 1
             if old_loop: b["old_rep_loops"] += 1
             if hit_max: b["hit_max_len"] += 1
@@ -297,7 +294,6 @@ def evaluate_config(
             "schema_ok_pct": _pct(b["schema_ok"], b["n"]),
             "status_acc_pct": _pct(b["status_ok"], b["n"]),
             "sentiment_acc_pct": _pct(b["sent_ok"], b["n"]),
-            "res_exact_pct": _pct(b["res_exact"], b["n"]),
             "id_exact_when_present_pct": _pct(b["id_exact"], b["id_applicable"]),
             "id_applicable_n": b["id_applicable"],
             "id_corrupted_n": b["id_corrupted"],

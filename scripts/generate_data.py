@@ -50,11 +50,10 @@ if str(SRC_DIR) not in sys.path:
 
 from callscribe.schema import (  # noqa: E402
     CALL_STATUS_VALUES,
-    DEFAULT_RESOLUTION,
-    RESOLUTION_RULE,
     SENTIMENT_RULE,
     SENTIMENT_VALUES,
     STATUS_RULES,
+    SUMMARY_RULE,
     CallSummary,
 )
 
@@ -486,9 +485,7 @@ def build_response_schema() -> dict[str, Any]:
                 "scenario": {"type": "STRING"},
                 "transcript": {"type": "STRING"},
                 "call_summary": {"type": "STRING"},
-                "customer_issue": {"type": "STRING"},
                 "action_taken": {"type": "STRING"},
-                "resolution": {"type": "STRING"},
                 "next_steps": {"type": "STRING"},
                 "customer_sentiment": {"type": "STRING", "enum": list(SENTIMENT_VALUES)},
                 "call_status": {"type": "STRING", "enum": list(CALL_STATUS_VALUES)},
@@ -500,9 +497,7 @@ def build_response_schema() -> dict[str, Any]:
                 "scenario",
                 "transcript",
                 "call_summary",
-                "customer_issue",
                 "action_taken",
-                "resolution",
                 "next_steps",
                 "customer_sentiment",
                 "call_status",
@@ -568,7 +563,7 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
         "- DATE RULE: An earlier_event_date (when the customer first tried, paid, ordered, or noticed the issue) "
         "must NEVER be described as the date of the outcome or resolution! Keep the exact meaning "
         "('ordered on', 'expected delivery on', 'marked delivered on'); if unclear, leave the date out.\n"
-        "- ALL 7 note fields must be in clear English, even for Hindi or Hinglish transcripts.\n"
+        "- ALL 5 note fields must be in clear English, even for Hindi or Hinglish transcripts.\n"
         "- SENTIMENT RULE: " + SENTIMENT_RULE + "\n"
         "- STRICT GROUNDING & TENSE RULE:\n"
         "  * 'kar raha/rahi hoon' / 'bhej raha/rahi hoon' / 'bana raha/rahi hoon' means IN PROGRESS — write 'is escalating' / 'is sending' / 'is creating', NOT 'escalated' / 'sent' / 'created' unless a later turn explicitly confirms completion!\n"
@@ -577,8 +572,7 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
         "  * Never claim 'collected address/document' unless the customer actually stated/submitted it on the call.\n"
         "  * For Escalated calls, include a clear confirmation turn (e.g. 'I have created ticket ... and handed it to ...') so the handover is confirmed completed.\n"
         "  * If the customer restarts a device themselves, do NOT say the agent performed a remote reboot.\n"
-        "- call_summary: 2-3 complete sentences, grounded strictly in transcript facts.\n"
-        "- resolution: " + RESOLUTION_RULE + " For Resolved calls, write only what was confirmed fixed.\n"
+        "- call_summary: " + SUMMARY_RULE + "\n"
         "- next_steps: Keep the exact stated owner (e.g., Customer, Agent, Fraud team, Logistics team, Underwriting team), "
         "specific document names (e.g., Aadhaar card), and stated timeline from the transcript, or 'None' if none remain. "
         "NEVER copy scenario_hint wording, meta-instructions (e.g. 'same agent keeps ticket open', 'no team handover'), "
@@ -759,7 +753,7 @@ def _extract_amounts(text: str) -> set[str]:
 def _notes_text(record: dict[str, Any]) -> str:
     return "\n".join(
         str(record.get(k, ""))
-        for k in ("call_summary", "customer_issue", "action_taken", "resolution", "next_steps")
+        for k in ("call_summary", "action_taken", "next_steps")
     )
 
 
@@ -854,9 +848,7 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
         "scenario",
         "transcript",
         "call_summary",
-        "customer_issue",
         "action_taken",
-        "resolution",
         "next_steps",
         "customer_sentiment",
         "call_status",
@@ -915,13 +907,6 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
         if re.search(pat, transcript, re.IGNORECASE):
             errors.append(f"ID type mismatch: {msg}")
 
-    # Resolution rule: Pending and Escalated MUST be exactly "Not yet resolved".
-    if record["call_status"] in ("Pending", "Escalated") and record["resolution"].strip() != DEFAULT_RESOLUTION:
-        errors.append(
-            f"status {record['call_status']!r} requires resolution {DEFAULT_RESOLUTION!r}, "
-            f"got {record['resolution']!r}"
-        )
-
     # Strict grounding & no-personal-names check on notes.
     errors.extend(_check_note_grounding(record, expected=expected))
 
@@ -932,9 +917,7 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
     try:
         summary = CallSummary(
             call_summary=record["call_summary"],
-            customer_issue=record["customer_issue"],
             action_taken=record["action_taken"],
-            resolution=record["resolution"],
             next_steps=record["next_steps"],
             customer_sentiment=record["customer_sentiment"],
             call_status=record["call_status"],
@@ -998,7 +981,6 @@ def flag_record_for_review(record: dict[str, Any]) -> list[str]:
     flags: list[str] = []
     transcript = record.get("transcript", "")
     status = record.get("call_status", "")
-    resolution = record.get("resolution", "")
     action_taken = record.get("action_taken", "")
     notes = _notes_text(record)
 
@@ -1009,7 +991,7 @@ def flag_record_for_review(record: dict[str, Any]) -> list[str]:
                 flags.append(f"possible OTP/PIN/password request in agent turn: {line[:120]!r}")
                 break
 
-    combined_notes = f"{transcript}\n{action_taken}\n{resolution}"
+    combined_notes = f"{transcript}\n{action_taken}"
     has_handover = False
     for sentence in re.split(r"[\n.!?]+", combined_notes):
         if _HANDOVER_RE.search(sentence) and not _NEGATED_HANDOVER_RE.search(sentence):
@@ -1020,8 +1002,8 @@ def flag_record_for_review(record: dict[str, Any]) -> list[str]:
         flags.append("likely status mismatch: 'Pending' but handover/escalation language detected")
     if status == "Escalated" and not has_handover:
         flags.append("likely status mismatch: 'Escalated' but no clear handover/escalation language detected")
-    if status == "Resolved" and resolution.strip().lower() == "not yet resolved":
-        flags.append("likely status mismatch: 'Resolved' but resolution is 'Not yet resolved'")
+    if any("\u0900" <= ch <= "\u097f" for ch in notes):
+        flags.append("non-English (Devanagari) characters found in English note fields")
 
     stray_names = sorted(set(_POOL_FIRST_LAST_RE.findall(notes)))
     if stray_names:
@@ -1436,10 +1418,6 @@ def run_generation(
                 and "\\n" in item["transcript"]
             ):
                 item["transcript"] = item["transcript"].replace("\\n", "\n")
-
-            # Enforce exact canonical resolution for Pending and Escalated before validation.
-            if item.get("call_status") in ("Pending", "Escalated"):
-                item["resolution"] = DEFAULT_RESOLUTION
 
             errs = validate_record(item, expected=expected)
             if errs:

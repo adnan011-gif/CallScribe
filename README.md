@@ -2,15 +2,13 @@
 
 Offline call center transcript summarizer for **Hindi, English, and Hinglish** calls.
 
-Given a call transcript, CallScribe generates a structured **English** output with these fields:
+Given a call transcript, CallScribe generates a structured **English** output with these 5 fields:
 
-1. **Call Summary** (2–3 sentences)
-2. **Customer Issue**
-3. **Action Taken**
-4. **Resolution** (what was fixed, or `"Not yet resolved"`)
-5. **Next Steps** (or `"None"`)
-6. **Customer Sentiment**: `Positive`, `Neutral`, or `Negative`
-7. **Call Status**: `Resolved`, `Pending`, or `Escalated`
+1. **Call Summary** (2–3 sentences stating both the customer's issue and the outcome)
+2. **Action Taken**
+3. **Next Steps** (or `"None"`)
+4. **Customer Sentiment**: `Positive`, `Neutral`, or `Negative`
+5. **Call Status**: `Resolved`, `Pending`, or `Escalated`
 
 ### Call Status Rules
 
@@ -49,7 +47,7 @@ CallScribe/
 ├── src/
 │   └── callscribe/          # Core package (output schema, inference, utilities)
 │       ├── __init__.py
-│       └── schema.py        # Canonical 7-field output schema and status rules
+│       └── schema.py        # Canonical 5-field output schema and status rules
 ├── tests/                   # Automated tests
 ├── .gitattributes           # Git LFS tracking rules for final model weights
 ├── .gitignore               # Excludes secrets, checkpoints, large datasets, caches

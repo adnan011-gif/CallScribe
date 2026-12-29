@@ -42,11 +42,13 @@ def test_clean_normalizes_resolution_tense_and_date() -> None:
     rec = _base_record()
     cleaned, changes = cd.clean_record(rec)
     assert cleaned is not None
-    assert cleaned["resolution"] == "Not yet resolved"
+    assert "customer_issue" not in cleaned
+    assert "resolution" not in cleaned
     assert "expected for delivery on 16 May" in cleaned["call_summary"]
     assert "is escalating" in cleaned["call_summary"].lower()
     assert "is escalating" in cleaned["action_taken"].lower()
-    assert "resolution_normalized" in changes
+    assert "trimmed_field:customer_issue" in changes
+    assert "trimmed_field:resolution" in changes
 
     # Idempotent on second pass.
     cleaned2, changes2 = cd.clean_record(cleaned)
@@ -68,14 +70,32 @@ def test_clean_fixes_ordered_vs_delivered_date() -> None:
     cleaned, changes = cd.clean_record(rec)
     assert cleaned is not None
     assert "ordered on 22 April" in cleaned["call_summary"]
-    assert cleaned["resolution"] == "Not yet resolved"
+    assert "customer_issue" not in cleaned
+    assert "resolution" not in cleaned
     assert any(c.startswith("date_ordered") for c in changes)
 
 
-def test_validate_record_rejects_bad_resolution_for_pending_or_escalated() -> None:
-    rec = _base_record(resolution="Escalated to logistics team.")
-    errs = gd.validate_record(rec)
-    assert any("Not yet resolved" in e for e in errs)
+def test_clean_fixes_remaining_cs_instruction_leak() -> None:
+    rec = _base_record(
+        sample_id="cs_02238",
+        domain="banking",
+        call_status="Pending",
+        customer_sentiment="Neutral",
+        transcript=(
+            "Agent: Namaste, main aapki kaise help kar sakta hoon?\n"
+            "Customer: Mera cheque book account ****5128 ke liye pending hai.\n"
+            "Agent: Theek hai, maine address note kar liya hai, dispatch 5 din mein hoga.\n"
+            "Customer: Shukriya."
+        ),
+        call_summary="Customer inquired about a cheque book request for account ****5128. Agent explained dispatch is pending.",
+        action_taken="Agent updated ticket notes for dispatch.",
+        next_steps="Agent to initiate dispatch within 5 days; no team handover required.",
+    )
+    cleaned, changes = cd.clean_record(rec)
+    assert cleaned is not None
+    assert gd.find_instruction_leaks(cleaned) == []
+    assert "no team handover" not in cleaned["next_steps"].lower()
+    assert any(c.startswith("explicit_fix") for c in changes)
 
 
 def test_clean_fixes_cs_00258_removes_collected_claim() -> None:
@@ -97,4 +117,5 @@ def test_clean_fixes_cs_00258_removes_collected_claim() -> None:
     cleaned, _ = cd.clean_record(rec)
     assert cleaned is not None
     assert "collected" not in cleaned["action_taken"].lower()
-    assert cleaned["resolution"] == "Not yet resolved"
+    assert "customer_issue" not in cleaned
+    assert "resolution" not in cleaned

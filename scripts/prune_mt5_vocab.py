@@ -4,7 +4,7 @@
 Selection strategy (reproducible & zero-leakage):
   1. Core special tokens (<pad>=0, </s>=1, <unk>=2), byte-fallback tokens (<0x00>..<0xFF>),
      and 16 <extra_id_*> sentinel tokens.
-  2. CallScribe schema tokens (prompt prefix, 7 output field labels, sentiment/status words).
+  2. CallScribe schema tokens (prompt prefix, 5 output field labels, sentiment/status words).
   3. Candidate English/ASCII/Latin/number/₹ and Devanagari tokens ranked by REAL observed
      frequency in free public English & Hindi text:
        - Helsinki-NLP/opus-100 (en-hi train parquet, cached in HF cache, ~65 MB)
@@ -34,7 +34,6 @@ if str(SRC_DIR) not in sys.path:
 from callscribe.schema import (  # noqa: E402
     CALL_STATUS_VALUES,
     DEFAULT_NEXT_STEPS,
-    DEFAULT_RESOLUTION,
     OUTPUT_FIELDS,
     SENTIMENT_VALUES,
 )
@@ -72,9 +71,7 @@ def format_target_notes(record: dict) -> str:
     return "\n".join(
         [
             f"Call Summary: {record['call_summary'].strip()}",
-            f"Customer Issue: {record['customer_issue'].strip()}",
             f"Action Taken: {record['action_taken'].strip()}",
-            f"Resolution: {record['resolution'].strip()}",
             f"Next Steps: {record['next_steps'].strip()}",
             f"Customer Sentiment: {record['customer_sentiment']}",
             f"Call Status: {record['call_status']}",
@@ -92,7 +89,6 @@ def collect_schema_texts() -> list[str]:
         "\n".join(f"{f}:" for f in OUTPUT_FIELDS),
         " ".join(SENTIMENT_VALUES),
         " ".join(CALL_STATUS_VALUES),
-        DEFAULT_RESOLUTION,
         DEFAULT_NEXT_STEPS,
         "Agent: Customer: ACC- ORD- POL- TKT- INR Rs ₹ 0123456789 ****",
     ]

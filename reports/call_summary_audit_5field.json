@@ -1,0 +1,386 @@
+{
+  "by_file": {
+    "data/generated/callscribe_5000.jsonl": {
+      "total": 3960,
+      "non_english_summary": 0,
+      "missing_issue_only": 2,
+      "missing_outcome_only": 21,
+      "missing_both": 0
+    },
+    "data/generated/callscribe_diverse_4200.jsonl": {
+      "total": 1819,
+      "non_english_summary": 3,
+      "missing_issue_only": 2,
+      "missing_outcome_only": 31,
+      "missing_both": 0
+    }
+  },
+  "totals": {
+    "total_records": 5779,
+    "non_english_summary": 3,
+    "missing_issue_only": 4,
+    "missing_outcome_only": 52,
+    "missing_both": 0
+  },
+  "non_english_summaries": [
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01344",
+      "status": "Escalated",
+      "call_summary": "ग्राहक ने बताया कि उनके अकाउंट ****6864 पर 3890 रुपये का एनुअल शुल्क काट लिया गया है, जबकि 17 फरवरी को इसे माफ करने का वादा किया गया था। एजेंट ने टिकट TKT-10664320 बनाकर इसे सीनियर सुपरवाइजर को एस्केलेट कर दिया है।"
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01345",
+      "status": "Escalated",
+      "call_summary": "ग्राहक ने 14 अगस्त को ऑटो-स्वीप एफडी बंद करने पर कटे 749 रुपये के पेनल्टी चार्ज पर सवाल उठाया। एजेंट ने टिकट TKT-47840711 बनाया और मामले को ऑपरेशंस डेस्क को एस्केलेट किया।"
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01346",
+      "status": "Pending",
+      "call_summary": "ग्राहक ने शिकायत की कि उनके अकाउंट ****9571 पर 28 जून से 5G सेवा सक्रिय नहीं हो रही है। एजेंट ने सूचित किया कि सिस्टम अपडेट पेंडिंग है और मामले को कल तक के लिए पेंडिंग रखा है।"
+    }
+  ],
+  "missing_issue_only": [
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00166",
+      "status": "Escalated",
+      "call_summary": "Customer paid 2150 on 5 September for a static IP on account ****1755, but the service has not been provisioned. Agent is escalating the ticket TKT-75692109 to the backend network team for manual verification."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_03706",
+      "status": "Escalated",
+      "call_summary": "Customer paid 18500 INR on 8 December for a static IP for account ****2404, but it remains inactive. Agent raised ticket TKT-20304056 and handed it to the backend network team."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00473",
+      "status": "Pending",
+      "call_summary": "The customer's router has been showing an LOS light since 11 May. The agent created TKT-47532732 and instructed the customer to upload a photo of the connection via the mobile app for further diagnosis."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01542",
+      "status": "Escalated",
+      "call_summary": "The customer's 5G service has not been activating on their handset since 13 September for account ****3430. The Agent is creating ticket TKT-11159379 and escalated the case to the dedicated review team."
+    }
+  ],
+  "missing_outcome_only": [
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00292",
+      "status": "Resolved",
+      "call_summary": "Customer requested a list of nearby cashless network hospitals for policy ****6961. Agent identified two hospitals in the customer's area, Malad. The customer noted the names down."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00371",
+      "status": "Escalated",
+      "call_summary": "Customer called regarding an unauthorized charge of 11250 INR on account ACC-57022820 noticed on 15 March. Agent investigated and confirmed the charge was due to a value-added service, which the Customer denied activating."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00871",
+      "status": "Pending",
+      "call_summary": "Customer reported a defective item from order ORD-83911522 delivered on 22 April worth 3890. The item has screen scratches and does not turn on."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00873",
+      "status": "Escalated",
+      "call_summary": "Customer received a wrong item for order ORD-65248322 worth 14700 which was placed on 21 November. The return window is closed."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00874",
+      "status": "Escalated",
+      "call_summary": "Customer reported a damaged laptop screen for order ****9687 worth 11250, delivered on 7 June. The return window is locked in the system."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00875",
+      "status": "Escalated",
+      "call_summary": "Customer states that order ORD-25807483 worth 7200 was marked as delivered on 2 April but was not received."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_00876",
+      "status": "Escalated",
+      "call_summary": "Customer returned bundle order ****1591 (worth 24300) on 9 July but received only a partial refund."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_01252",
+      "status": "Resolved",
+      "call_summary": "Customer requested information regarding nearby cashless network hospitals for policy ****6205. Agent identified two nearby facilities, City Care and Metro Health, which the customer noted."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_01781",
+      "status": "Pending",
+      "call_summary": "Customer contacted support to inquire about relocating their fiber connection which was initially discussed on 7 June. The customer is currently finalizing the new address and shifting date."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_01811",
+      "status": "Escalated",
+      "call_summary": "The Customer reported an unauthorized charge of 2150 INR on account ACC-32468020 dating back to 6 March. The Agent investigated and identified an active value-added service but was unable to process an immediate refund."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_01916",
+      "status": "Pending",
+      "call_summary": "Customer called to discuss renewal options for policy ****2066, expiring on 13 September. Agent offered to email the details for the customer to compare before making a decision."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_02542",
+      "status": "Escalated",
+      "call_summary": "Customer reported a failed ATM withdrawal of 3450 INR on 27 November from account ****4994. The transaction was debited but cash was not dispensed."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_02544",
+      "status": "Escalated",
+      "call_summary": "Customer reported a missing refund of 2799 INR for a cancelled booking from 9 July. Agent opened a chargeback dispute as no credit was detected."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_02673",
+      "status": "Escalated",
+      "call_summary": "Customer received the wrong electronic item for order ORD-84800141 delivered on 14 August. The item is worth 649 INR, and the Customer is requesting a return/refund despite the non-returnable policy."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_02674",
+      "status": "Escalated",
+      "call_summary": "Customer reported receiving a damaged laptop for order ****5582 delivered on 16 May. The return window is closed, and the Customer is demanding a return for the product worth 3890 INR."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_02675",
+      "status": "Escalated",
+      "call_summary": "Customer reported that order ORD-97197553, valued at 999 INR and marked delivered on 12 August, was not received. The Customer confirmed neighbors had not seen the package."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_02771",
+      "status": "Escalated",
+      "call_summary": "Customer called regarding an unauthorized charge of 3450 INR on account ACC-87946978 identified on 27 November. Agent reviewed the account and determined the dispute required specialized review."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_03114",
+      "status": "Pending",
+      "call_summary": "Customer called regarding a reimbursement claim of 4950 INR filed on 22 April under policy ****4900. The agent noted that the hospital discharge summary PDF is missing from the record."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_03225",
+      "status": "Escalated",
+      "call_summary": "Customer reported an internet outage since 19 October for account ACC-35749521, likely due to roadwork. The agent confirmed a fiber line cut."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_03226",
+      "status": "Escalated",
+      "call_summary": "Customer reported that a static IP was not provisioned after a payment of 3890 INR made on 10 January for account ****1175. The agent confirmed the payment and identified a provisioning delay."
+    },
+    {
+      "file": "data/generated/callscribe_5000.jsonl",
+      "sample_id": "cs_03592",
+      "status": "Resolved",
+      "call_summary": "Customer inquired about nearby cashless network hospitals for policy ****5221. Agent identified two hospitals and the customer noted the names."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00214",
+      "status": "Escalated",
+      "call_summary": "The customer reported that their prepaid validity did not extend correctly after a plan change on 8 December. The agent verified the account details and identified a technical inconsistency."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00218",
+      "status": "Escalated",
+      "call_summary": "The customer noted that a purchase made on 14 August was not converted to an EMI as requested. The agent confirmed the transaction status remained as a full charge and initiated an investigation."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00220",
+      "status": "Escalated",
+      "call_summary": "The customer complained about an unauthorized wiring charge of 199 added to their account following a technician visit on 21 November. The agent confirmed the charge exists and initiated a manual review process."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00229",
+      "status": "Escalated",
+      "call_summary": "The customer reported a PPPoE authentication error following a power outage on 9 July. The agent confirmed the connection status was down and initiated a review."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00248",
+      "status": "Pending",
+      "call_summary": "The customer reported that the zero-depreciation add-on purchased on 6 March for policy ****3282 is missing. The agent opened TKT-87210368 to investigate the discrepancy."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00195",
+      "status": "Escalated",
+      "call_summary": "Customer reported a missing Wi-Fi calling toggle on account ACC-14880309 following a recent SIM upgrade. Agent was unable to resolve the issue via remote refresh and created TKT-55794223 for further investigation."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00343",
+      "status": "Pending",
+      "call_summary": "Customer reported that a family add-on member on account ACC-55879088 is not receiving shared data. Agent identified that an identity proof document is missing from the system."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00347",
+      "status": "Escalated",
+      "call_summary": "Customer reported that the corporate discount was not applied to the renewal bill for account ACC-47236104, which was due on 10 January. The total bill amount is 6850 INR."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00353",
+      "status": "Escalated",
+      "call_summary": "Customer reported receiving counterfeit-looking packaging for order ORD-58398458, which arrived on 13 September. The order value was 11250 INR."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00359",
+      "status": "Escalated",
+      "call_summary": "Customer reported that the corporate discount was not applied to the renewal bill for account ACC-72628867, which was due on 28 June. The bill amount is 9600 INR."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00484",
+      "status": "Escalated",
+      "call_summary": "The customer reported high ping latency spikes affecting gaming since 13 September. The agent verified the account and confirmed network fluctuations."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00779",
+      "status": "Resolved",
+      "call_summary": "Customer reported that the hospital cashless desk could not view their active policy POL-84612925, renewed on 6 March. The agent manually synced the policy in the backend, allowing the hospital to view it."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00838",
+      "status": "Escalated",
+      "call_summary": "The customer reported that contactless tap-to-pay is disabled on their new account ****8524. The agent confirmed the card is active but the feature is disabled, requiring an internal technical review."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00916",
+      "status": "Escalated",
+      "call_summary": "Customer reported receiving a grace period expiry notice for policy ****4674 despite paying 5600 INR on 28 June. Agent confirmed the payment was stuck in the gateway and initiated a formal review."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00934",
+      "status": "Escalated",
+      "call_summary": "The customer reported not receiving the eSIM activation QR code via email for the request made on 15 March. The agent verified the account and initiated a formal review."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_00938",
+      "status": "Escalated",
+      "call_summary": "The customer reported that perishable items from order ****5844 arrived spoiled on 16 May. The total order value was 1150."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01137",
+      "status": "Pending",
+      "call_summary": "Customer reported that a family add-on member on account ACC-25553572 is not receiving the shared data quota. Agent verified account and raised TKT-18101813."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01138",
+      "status": "Escalated",
+      "call_summary": "Customer reported speed capping issues on account ****5524 despite upgrading the plan on 27 November for 7200 INR. Agent opened TKT-75437534."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01140",
+      "status": "Escalated",
+      "call_summary": "Customer reported missing no-claim bonus on renewal quote for policy ****9837. Agent opened TKT-20799616 for a 1150 INR adjustment verification."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01143",
+      "status": "Escalated",
+      "call_summary": "Customer disputed an 18500 INR wiring charge added on 14 August to account ACC-66474110. Agent opened TKT-51487109."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01152",
+      "status": "Resolved",
+      "call_summary": "Customer reported that loyalty coins for order ****2513 expired prematurely. Agent verified the account and reinstated the 2340 INR balance."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01166",
+      "status": "Escalated",
+      "call_summary": "The customer discovered that the zero-depreciation add-on is missing from their policy despite paying the premium. The agent has initiated a review process for correction."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01212",
+      "status": "Escalated",
+      "call_summary": "Customer reported an unauthorized caller tune activation on account ****9303. Agent is creating a ticket to address the deduction of 4950 INR."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01278",
+      "status": "Escalated",
+      "call_summary": "Customer reported an erroneous charge of 749 INR for a subscription box on order ****8812, which was previously cancelled on 7 June. Agent confirmed the cancellation status in the system."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01317",
+      "status": "Resolved",
+      "call_summary": "Customer requested a foreclosure letter for a personal loan on account ACC-43896705, for which the final payment of 3450 INR was made on 14 August. Agent triggered the letter generation."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01588",
+      "status": "Escalated",
+      "call_summary": "The customer reported that outgoing calls remained restricted on account ****4882 despite a payment of 899 made on 29 October. The agent could not resolve the technical glitch during the call."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01609",
+      "status": "Pending",
+      "call_summary": "The customer stated they were charged 1499 for a subscription renewal on order ORD-55767096 despite cancelling on 15 March. The agent initiated an investigation into the billing error."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01598",
+      "status": "Pending",
+      "call_summary": "The customer reported that their passbook for account ****1184 is printing an incorrect branch code, an issue noticed on 21 November. The agent identified a potential manual entry error."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01691",
+      "status": "Pending",
+      "call_summary": "The Customer contacted support regarding an incorrect annual fee charge of 1850 rupees, which was promised to be waived on 5 September. The Agent identified that the necessary documentation for the waiver was missing from the account."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01716",
+      "status": "Escalated",
+      "call_summary": "Customer reported an unexpected renewal of a subscription box (order ****9458) on 6 March for 749 INR despite having cancelled it. Agent is creating ticket TKT-41108033."
+    },
+    {
+      "file": "data/generated/callscribe_diverse_4200.jsonl",
+      "sample_id": "dv_01718",
+      "status": "Escalated",
+      "call_summary": "The customer reported that the Wi-Fi calling toggle is missing from their device settings following a recent SIM upgrade on account ****4767. The agent attempted to refresh the account but could not resolve the issue."
+    }
+  ],
+  "missing_both": []
+}
