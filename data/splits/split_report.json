@@ -3,91 +3,96 @@
     "data/generated/callscribe_5000.jsonl",
     "data/generated/callscribe_diverse_4200.jsonl"
   ],
-  "total_records": 4000,
+  "split_unit": "problem_key",
+  "total_records": 5779,
   "train": {
-    "count": 2594,
-    "unique_scenarios": 70,
+    "count": 3995,
+    "unique_problems": 140,
+    "unique_scenarios": 345,
     "domains": {
-      "banking": 575,
-      "broadband": 476,
-      "e-commerce": 458,
-      "insurance": 611,
-      "telecom": 474
+      "banking": 848,
+      "broadband": 747,
+      "e-commerce": 888,
+      "insurance": 711,
+      "telecom": 801
     },
     "languages": {
-      "english": 835,
-      "hindi": 727,
-      "hinglish": 1032
+      "english": 1288,
+      "hindi": 1109,
+      "hinglish": 1598
     },
     "statuses": {
-      "Escalated": 812,
-      "Pending": 925,
-      "Resolved": 857
+      "Escalated": 1508,
+      "Pending": 1417,
+      "Resolved": 1070
     },
     "sentiments": {
-      "Negative": 1138,
-      "Neutral": 935,
-      "Positive": 521
+      "Negative": 1689,
+      "Neutral": 1652,
+      "Positive": 654
     }
   },
   "val": {
-    "count": 666,
-    "unique_scenarios": 15,
+    "count": 807,
+    "unique_problems": 30,
+    "unique_scenarios": 70,
     "domains": {
-      "banking": 68,
-      "broadband": 200,
-      "e-commerce": 201,
-      "insurance": 67,
-      "telecom": 130
+      "banking": 146,
+      "broadband": 139,
+      "e-commerce": 61,
+      "insurance": 232,
+      "telecom": 229
     },
     "languages": {
-      "english": 205,
-      "hindi": 189,
-      "hinglish": 272
+      "english": 236,
+      "hindi": 236,
+      "hinglish": 335
     },
     "statuses": {
-      "Escalated": 268,
-      "Pending": 136,
-      "Resolved": 262
+      "Escalated": 234,
+      "Pending": 280,
+      "Resolved": 293
     },
     "sentiments": {
-      "Negative": 267,
-      "Neutral": 202,
-      "Positive": 197
+      "Negative": 355,
+      "Neutral": 268,
+      "Positive": 184
     }
   },
   "test": {
-    "count": 740,
-    "unique_scenarios": 15,
+    "count": 977,
+    "unique_problems": 30,
+    "unique_scenarios": 65,
     "domains": {
-      "banking": 131,
-      "broadband": 135,
-      "e-commerce": 132,
-      "insurance": 138,
-      "telecom": 204
+      "banking": 146,
+      "broadband": 271,
+      "e-commerce": 187,
+      "insurance": 231,
+      "telecom": 142
     },
     "languages": {
-      "english": 238,
-      "hindi": 206,
-      "hinglish": 296
+      "english": 313,
+      "hindi": 263,
+      "hinglish": 401
     },
     "statuses": {
-      "Escalated": 268,
-      "Pending": 273,
-      "Resolved": 199
+      "Escalated": 203,
+      "Pending": 227,
+      "Resolved": 547
     },
     "sentiments": {
-      "Negative": 267,
-      "Neutral": 276,
-      "Positive": 197
+      "Negative": 218,
+      "Neutral": 388,
+      "Positive": 371
     }
   },
   "cross_split_checks": {
+    "problem_overlap_count": 0,
     "scenario_overlap_count": 0,
     "exact_cross_split_dups": 0,
     "shingle_k": 5,
     "near_dup_threshold": 0.5,
-    "max_cross_split_jaccard": 0.1179,
+    "max_cross_split_jaccard": 0.1739,
     "near_dup_count": 0,
     "top_near_dups": []
   }

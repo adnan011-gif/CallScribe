@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Split CallScribe dataset by scenario_key into train/val/test and check cross-split duplicates.
+"""Split CallScribe dataset by PROBLEM (not scenario variant) into train/val/test.
 
-Guarantees zero scenario_key overlap between splits, checks exact transcript
-duplicates, and checks near-duplicate transcripts across splits using word
-shingle Jaccard similarity.
+All status and outcome variants of the same problem stay strictly in the same
+split so validation and test measure generalization to UNSEEN problems.
+
+- For diverse records (``div_<dom>_<p_idx>_<status>_<o_idx>``), problem_key is
+  ``div_<dom>_<p_idx>`` (all 6 status/outcome variants grouped together).
+- For legacy records (``callscribe_5000.jsonl``), each scenario_key is its own
+  distinct problem.
+
+Checks zero problem_key overlap, zero exact duplicate transcripts, and 5-gram
+near-duplicates across splits. Asserts validation contains all 3 statuses and
+all 3 sentiments.
 """
 
 from __future__ import annotations
@@ -21,9 +29,21 @@ from typing import Sequence
 DEFAULT_INPUT = Path("data/generated/callscribe_5000.jsonl")
 DEFAULT_OUT_DIR = Path("data/splits")
 
+_DIV_VARIANT_RE = re.compile(r"^(div_[a-z]+_\d+)_(?:res|pen|esc)_\d+$", re.IGNORECASE)
+
+
+def problem_key_for_record(rec: dict) -> str:
+    """Derive canonical problem ID so all status/outcome variants stay together."""
+    if rec.get("problem_key"):
+        return str(rec["problem_key"])
+    sc_key = rec.get("scenario_key") or rec.get("scenario", "")
+    if not sc_key:
+        raise ValueError(f"Record {rec.get('sample_id')} missing scenario_key/scenario")
+    m = _DIV_VARIANT_RE.match(sc_key)
+    return m.group(1) if m else sc_key
+
 
 def normalize_text(text: str) -> str:
-    # Strip speaker labels & punctuation noise to catch paraphrased/noisy near-dups.
     cleaned = re.sub(r"\b(?:Agent|Customer):", " ", text, flags=re.IGNORECASE)
     cleaned = re.sub(r"[^\w\u0900-\u097f]+", " ", cleaned.lower())
     return re.sub(r"\s+", " ", cleaned).strip()
@@ -45,99 +65,55 @@ def jaccard_similarity(a: frozenset[str], b: frozenset[str]) -> float:
     return inter / len(a | b)
 
 
-def split_by_scenario(
+def split_by_problem(
     records: Sequence[dict],
     val_ratio: float = 0.15,
     test_ratio: float = 0.15,
     seed: int = 20261229,
 ) -> tuple[list[dict], list[dict], list[dict]]:
-    """Stratified split by scenario_key balancing BOTH domain and call_status (zero overlap)."""
+    """Stratified split by problem_key within each domain (zero problem overlap)."""
     rng = random.Random(seed)
-    by_scenario: dict[str, list[dict]] = defaultdict(list)
-    scenario_meta: dict[str, tuple[str, str]] = {}
+    by_problem: dict[str, list[dict]] = defaultdict(list)
+    by_domain: dict[str, list[str]] = defaultdict(list)
+    seen_prob_domain: dict[str, str] = {}
 
     for rec in records:
-        key = rec.get("scenario_key") or rec.get("scenario", "")
-        if not key:
-            raise ValueError(f"Record {rec.get('sample_id')} missing scenario_key/scenario")
-        by_scenario[key].append(rec)
-        if key not in scenario_meta:
-            scenario_meta[key] = (rec["domain"], rec["call_status"])
+        pkey = problem_key_for_record(rec)
+        by_problem[pkey].append(rec)
+        if pkey not in seen_prob_domain:
+            dom = rec["domain"]
+            seen_prob_domain[pkey] = dom
+            by_domain[dom].append(pkey)
 
-    # Group scenarios by (domain, call_status) so val and test contain every status across domains.
-    groups: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for sc_key, meta in scenario_meta.items():
-        groups[meta].append(sc_key)
+    val_problems: set[str] = set()
+    test_problems: set[str] = set()
 
-    val_scenarios: set[str] = set()
-    test_scenarios: set[str] = set()
-    domains = sorted({d for d, _ in groups})
-    statuses = sorted({s for _, s in groups})
-    n_total = len(scenario_meta)
-    target_val = max(len(statuses), round(n_total * val_ratio)) if n_total >= 9 else 0
-    target_test = max(len(statuses), round(n_total * test_ratio)) if n_total >= 9 else 0
-
-    # Shuffle inside each (domain, status) group.
-    for meta in sorted(groups):
-        groups[meta].sort()
-        rng.shuffle(groups[meta])
-
-    # Build a balanced rotating pick list covering every (domain, status) cell evenly.
-    def _pick(target: int, dest: set[str], offset: int) -> None:
-        if target <= 0:
-            return
-        pool = [
-            (d, statuses[(i + offset) % len(statuses)])
-            for i, d in enumerate(domains * 3)
-        ]
-        # Guarantee each status appears roughly target // len(statuses) times across all domains.
-        st_idx = 0
-        while len(dest) < target:
-            picked_any = False
-            for d_i in range(len(domains)):
-                if len(dest) >= target:
-                    break
-                dom = domains[(d_i + st_idx) % len(domains)]
-                st = statuses[(d_i + st_idx + offset) % len(statuses)]
-                cands = [sc for sc in groups.get((dom, st), []) if sc not in val_scenarios and sc not in test_scenarios]
-                if cands:
-                    dest.add(cands[0])
-                    picked_any = True
-            st_idx += 1
-            if not picked_any:
-                # Fallback if a specific (domain, status) cell ran dry.
-                for meta in sorted(groups):
-                    if len(dest) >= target:
-                        break
-                    cands = [sc for sc in groups[meta] if sc not in val_scenarios and sc not in test_scenarios]
-                    if cands:
-                        dest.add(cands[0])
-                break
-
-    if len(domains) >= 2 and len(statuses) >= 2 and n_total >= 12:
-        _pick(target_test, test_scenarios, offset=0)
-        _pick(target_val, val_scenarios, offset=1)
-    else:
-        for meta in sorted(groups):
-            sc_list = groups[meta]
-            n = len(sc_list)
-            n_t = max(1, round(n * test_ratio)) if n >= 3 else 0
-            n_v = max(1, round(n * val_ratio)) if n >= 3 else 0
-            test_scenarios.update(sc_list[:n_t])
-            val_scenarios.update(sc_list[n_t : n_t + n_v])
+    for dom in sorted(by_domain):
+        probs = sorted(by_domain[dom])
+        rng.shuffle(probs)
+        n = len(probs)
+        if n >= 3:
+            n_test = max(1, round(n * test_ratio))
+            n_val = max(1, round(n * val_ratio))
+            test_problems.update(probs[:n_test])
+            val_problems.update(probs[n_test : n_test + n_val])
 
     train: list[dict] = []
     val: list[dict] = []
     test: list[dict] = []
-    for sc_key in sorted(by_scenario):
-        bucket = by_scenario[sc_key]
-        if sc_key in test_scenarios:
+    for pkey in sorted(by_problem):
+        bucket = by_problem[pkey]
+        if pkey in test_problems:
             test.extend(bucket)
-        elif sc_key in val_scenarios:
+        elif pkey in val_problems:
             val.extend(bucket)
         else:
             train.extend(bucket)
     return train, val, test
+
+
+# Backwards-compatible alias
+split_by_scenario = split_by_problem
 
 
 def check_cross_split_duplicates(
@@ -148,7 +124,11 @@ def check_cross_split_duplicates(
     threshold: float = 0.50,
     max_pairs_report: int = 10,
 ) -> dict:
-    """Check scenario overlap, exact duplicates, and word-shingle near-duplicates across splits."""
+    tr_pk = {problem_key_for_record(r) for r in train}
+    va_pk = {problem_key_for_record(r) for r in val}
+    te_pk = {problem_key_for_record(r) for r in test}
+    problem_overlap = (tr_pk & va_pk) | (tr_pk & te_pk) | (va_pk & te_pk)
+
     tr_sc = {r.get("scenario_key") or r.get("scenario") for r in train}
     va_sc = {r.get("scenario_key") or r.get("scenario") for r in val}
     te_sc = {r.get("scenario_key") or r.get("scenario") for r in test}
@@ -162,7 +142,6 @@ def check_cross_split_duplicates(
     te_h = {_hash(r) for r in test}
     exact_overlap = len((tr_h & va_h) | (tr_h & te_h) | (va_h & te_h))
 
-    # Build inverted index over shingles to check near-duplicates quickly in O(N * overlap).
     split_records = [("train", train), ("val", val), ("test", test)]
     shingles_map: dict[tuple[str, str], frozenset[str]] = {}
     inverted: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -174,11 +153,10 @@ def check_cross_split_duplicates(
             for s in sh:
                 inverted[s].append(key)
 
-    # Compare only cross-split candidate pairs sharing >= 3 shingles (keeps memory/time tiny).
     candidate_shared: Counter[tuple[tuple[str, str], tuple[str, str]]] = Counter()
     for _sh, owners in inverted.items():
         if len(owners) > 40:
-            continue  # skip ultra-common boilerplate n-grams like "how can i help you"
+            continue
         for i in range(len(owners)):
             for j in range(i + 1, len(owners)):
                 a, b = owners[i], owners[j]
@@ -206,6 +184,7 @@ def check_cross_split_duplicates(
 
     near_dups.sort(key=lambda d: d["jaccard"], reverse=True)
     return {
+        "problem_overlap_count": len(problem_overlap),
         "scenario_overlap_count": len(scenario_overlap),
         "exact_cross_split_dups": exact_overlap,
         "shingle_k": shingle_k,
@@ -226,6 +205,7 @@ def write_jsonl(path: Path, rows: Sequence[dict]) -> None:
 def summarize_split(name: str, rows: Sequence[dict]) -> dict:
     return {
         "count": len(rows),
+        "unique_problems": len({problem_key_for_record(r) for r in rows}),
         "unique_scenarios": len({r.get("scenario_key") or r.get("scenario") for r in rows}),
         "domains": dict(sorted(Counter(r["domain"] for r in rows).items())),
         "languages": dict(sorted(Counter(r["language"] for r in rows).items())),
@@ -235,7 +215,7 @@ def summarize_split(name: str, rows: Sequence[dict]) -> dict:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Split dataset by scenario and check cross-split near-duplicates.")
+    parser = argparse.ArgumentParser(description="Split dataset by problem_key and check cross-split near-duplicates.")
     parser.add_argument("--input", type=Path, nargs="+", default=[DEFAULT_INPUT])
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--val-ratio", type=float, default=0.15)
@@ -252,7 +232,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not records:
         print(f"FAIL: no records loaded from {args.input}", file=sys.stderr)
         return 1
-    train, val, test = split_by_scenario(
+
+    train, val, test = split_by_problem(
         records, val_ratio=args.val_ratio, test_ratio=args.test_ratio, seed=args.seed
     )
     dup_report = check_cross_split_duplicates(train, val, test, threshold=args.near_dup_threshold)
@@ -263,6 +244,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     report = {
         "inputs": [str(p) for p in args.input],
+        "split_unit": "problem_key",
         "total_records": len(records),
         "train": summarize_split("train", train),
         "val": summarize_split("val", val),
@@ -284,8 +266,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 1
 
-    if dup_report["scenario_overlap_count"] > 0 or dup_report["exact_cross_split_dups"] > 0:
-        print("FAIL: scenario overlap or exact duplicates found across splits!", file=sys.stderr)
+    if dup_report["problem_overlap_count"] > 0 or dup_report["exact_cross_split_dups"] > 0:
+        print("FAIL: problem overlap or exact duplicates found across splits!", file=sys.stderr)
         return 1
     return 0
 
