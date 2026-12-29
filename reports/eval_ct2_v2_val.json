@@ -1,0 +1,468 @@
+{
+  "model_dir": "/Users/mohammadadnankhan/.gemini/antigravity/brain/58c3996c-ed94-4e72-9436-6ce6bb8fcc15/scratch/cs_final_vocab_fix",
+  "val_path": "data/splits/val.jsonl",
+  "val_count": 807,
+  "best_config": "beam4_rp1.1_nr6",
+  "configs": [
+    {
+      "config": {
+        "name": "greedy",
+        "beam_size": 1,
+        "repetition_penalty": 1.0,
+        "no_repeat_ngram_size": 0
+      },
+      "total_wall_s": 162.79,
+      "batch_ms_per_call": 201.7,
+      "metrics": {
+        "overall": {
+          "n": 807,
+          "schema_ok_pct": 98.76,
+          "status_acc_pct": 93.43,
+          "sentiment_acc_pct": 79.68,
+          "res_exact_pct": 62.95,
+          "id_exact_when_present_pct": 81.61,
+          "id_applicable_n": 756,
+          "amt_exact_when_present_pct": 54.41,
+          "amt_applicable_n": 136,
+          "date_exact_when_present_pct": 96.9,
+          "date_applicable_n": 451,
+          "rep_loop_rate_pct": 68.65,
+          "single_call_latency_ms": {
+            "mean": 736.8,
+            "p50": 716.1,
+            "p95": 935.3,
+            "probe_n": 30
+          }
+        },
+        "english": {
+          "n": 236,
+          "schema_ok_pct": 99.58,
+          "status_acc_pct": 95.34,
+          "sentiment_acc_pct": 80.93,
+          "res_exact_pct": 65.68,
+          "id_exact_when_present_pct": 82.22,
+          "id_applicable_n": 225,
+          "amt_exact_when_present_pct": 53.33,
+          "amt_applicable_n": 45,
+          "date_exact_when_present_pct": 96.3,
+          "date_applicable_n": 135,
+          "rep_loop_rate_pct": 72.88,
+          "single_call_latency_ms": {
+            "mean": 748.1,
+            "p50": 716.1,
+            "p95": 935.3,
+            "probe_n": 10
+          }
+        },
+        "hindi": {
+          "n": 236,
+          "schema_ok_pct": 98.31,
+          "status_acc_pct": 92.8,
+          "sentiment_acc_pct": 75.0,
+          "res_exact_pct": 64.41,
+          "id_exact_when_present_pct": 81.45,
+          "id_applicable_n": 221,
+          "amt_exact_when_present_pct": 59.52,
+          "amt_applicable_n": 42,
+          "date_exact_when_present_pct": 97.16,
+          "date_applicable_n": 141,
+          "rep_loop_rate_pct": 68.22,
+          "single_call_latency_ms": {
+            "mean": 747.9,
+            "p50": 742.1,
+            "p95": 968.9,
+            "probe_n": 10
+          }
+        },
+        "hinglish": {
+          "n": 335,
+          "schema_ok_pct": 98.51,
+          "status_acc_pct": 92.54,
+          "sentiment_acc_pct": 82.09,
+          "res_exact_pct": 60.0,
+          "id_exact_when_present_pct": 81.29,
+          "id_applicable_n": 310,
+          "amt_exact_when_present_pct": 51.02,
+          "amt_applicable_n": 49,
+          "date_exact_when_present_pct": 97.14,
+          "date_applicable_n": 175,
+          "rep_loop_rate_pct": 65.97,
+          "single_call_latency_ms": {
+            "mean": 714.3,
+            "p50": 715.2,
+            "p95": 765.9,
+            "probe_n": 10
+          }
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "beam4_rp1.1_nr6",
+        "beam_size": 4,
+        "repetition_penalty": 1.1,
+        "no_repeat_ngram_size": 6
+      },
+      "total_wall_s": 351.35,
+      "batch_ms_per_call": 435.4,
+      "metrics": {
+        "overall": {
+          "n": 807,
+          "schema_ok_pct": 98.64,
+          "status_acc_pct": 87.48,
+          "sentiment_acc_pct": 74.47,
+          "res_exact_pct": 63.44,
+          "id_exact_when_present_pct": 77.65,
+          "id_applicable_n": 756,
+          "amt_exact_when_present_pct": 47.06,
+          "amt_applicable_n": 136,
+          "date_exact_when_present_pct": 96.45,
+          "date_applicable_n": 451,
+          "rep_loop_rate_pct": 3.35,
+          "single_call_latency_ms": {
+            "mean": 1710.6,
+            "p50": 1681.0,
+            "p95": 2031.9,
+            "probe_n": 30
+          }
+        },
+        "english": {
+          "n": 236,
+          "schema_ok_pct": 98.31,
+          "status_acc_pct": 91.95,
+          "sentiment_acc_pct": 74.58,
+          "res_exact_pct": 66.1,
+          "id_exact_when_present_pct": 81.33,
+          "id_applicable_n": 225,
+          "amt_exact_when_present_pct": 48.89,
+          "amt_applicable_n": 45,
+          "date_exact_when_present_pct": 97.04,
+          "date_applicable_n": 135,
+          "rep_loop_rate_pct": 3.39,
+          "single_call_latency_ms": {
+            "mean": 1740.7,
+            "p50": 1732.4,
+            "p95": 2098.5,
+            "probe_n": 10
+          }
+        },
+        "hindi": {
+          "n": 236,
+          "schema_ok_pct": 98.31,
+          "status_acc_pct": 83.47,
+          "sentiment_acc_pct": 72.03,
+          "res_exact_pct": 65.25,
+          "id_exact_when_present_pct": 80.54,
+          "id_applicable_n": 221,
+          "amt_exact_when_present_pct": 54.76,
+          "amt_applicable_n": 42,
+          "date_exact_when_present_pct": 96.45,
+          "date_applicable_n": 141,
+          "rep_loop_rate_pct": 1.27,
+          "single_call_latency_ms": {
+            "mean": 1642.2,
+            "p50": 1675.7,
+            "p95": 2031.9,
+            "probe_n": 10
+          }
+        },
+        "hinglish": {
+          "n": 335,
+          "schema_ok_pct": 99.1,
+          "status_acc_pct": 87.16,
+          "sentiment_acc_pct": 76.12,
+          "res_exact_pct": 60.3,
+          "id_exact_when_present_pct": 72.9,
+          "id_applicable_n": 310,
+          "amt_exact_when_present_pct": 38.78,
+          "amt_applicable_n": 49,
+          "date_exact_when_present_pct": 96.0,
+          "date_applicable_n": 175,
+          "rep_loop_rate_pct": 4.78,
+          "single_call_latency_ms": {
+            "mean": 1748.9,
+            "p50": 1828.1,
+            "p95": 1969.5,
+            "probe_n": 10
+          }
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "beam4_rp1.1_nr8",
+        "beam_size": 4,
+        "repetition_penalty": 1.1,
+        "no_repeat_ngram_size": 8
+      },
+      "total_wall_s": 406.63,
+      "batch_ms_per_call": 503.9,
+      "metrics": {
+        "overall": {
+          "n": 807,
+          "schema_ok_pct": 99.75,
+          "status_acc_pct": 87.86,
+          "sentiment_acc_pct": 74.6,
+          "res_exact_pct": 63.44,
+          "id_exact_when_present_pct": 61.38,
+          "id_applicable_n": 756,
+          "amt_exact_when_present_pct": 44.12,
+          "amt_applicable_n": 136,
+          "date_exact_when_present_pct": 96.9,
+          "date_applicable_n": 451,
+          "rep_loop_rate_pct": 19.21,
+          "single_call_latency_ms": {
+            "mean": 1751.7,
+            "p50": 1718.5,
+            "p95": 2284.7,
+            "probe_n": 30
+          }
+        },
+        "english": {
+          "n": 236,
+          "schema_ok_pct": 100.0,
+          "status_acc_pct": 91.1,
+          "sentiment_acc_pct": 76.27,
+          "res_exact_pct": 66.1,
+          "id_exact_when_present_pct": 68.44,
+          "id_applicable_n": 225,
+          "amt_exact_when_present_pct": 42.22,
+          "amt_applicable_n": 45,
+          "date_exact_when_present_pct": 94.81,
+          "date_applicable_n": 135,
+          "rep_loop_rate_pct": 18.22,
+          "single_call_latency_ms": {
+            "mean": 1813.1,
+            "p50": 1891.7,
+            "p95": 2183.3,
+            "probe_n": 10
+          }
+        },
+        "hindi": {
+          "n": 236,
+          "schema_ok_pct": 99.15,
+          "status_acc_pct": 84.75,
+          "sentiment_acc_pct": 71.61,
+          "res_exact_pct": 65.25,
+          "id_exact_when_present_pct": 61.54,
+          "id_applicable_n": 221,
+          "amt_exact_when_present_pct": 54.76,
+          "amt_applicable_n": 42,
+          "date_exact_when_present_pct": 97.16,
+          "date_applicable_n": 141,
+          "rep_loop_rate_pct": 19.07,
+          "single_call_latency_ms": {
+            "mean": 1724.8,
+            "p50": 1736.8,
+            "p95": 2308.9,
+            "probe_n": 10
+          }
+        },
+        "hinglish": {
+          "n": 335,
+          "schema_ok_pct": 100.0,
+          "status_acc_pct": 87.76,
+          "sentiment_acc_pct": 75.52,
+          "res_exact_pct": 60.3,
+          "id_exact_when_present_pct": 56.13,
+          "id_applicable_n": 310,
+          "amt_exact_when_present_pct": 36.73,
+          "amt_applicable_n": 49,
+          "date_exact_when_present_pct": 98.29,
+          "date_applicable_n": 175,
+          "rep_loop_rate_pct": 20.0,
+          "single_call_latency_ms": {
+            "mean": 1717.2,
+            "p50": 1701.4,
+            "p95": 2284.7,
+            "probe_n": 10
+          }
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "beam4_rp1.2_nr6",
+        "beam_size": 4,
+        "repetition_penalty": 1.2,
+        "no_repeat_ngram_size": 6
+      },
+      "total_wall_s": 395.65,
+      "batch_ms_per_call": 490.3,
+      "metrics": {
+        "overall": {
+          "n": 807,
+          "schema_ok_pct": 97.65,
+          "status_acc_pct": 82.78,
+          "sentiment_acc_pct": 70.51,
+          "res_exact_pct": 63.32,
+          "id_exact_when_present_pct": 75.26,
+          "id_applicable_n": 756,
+          "amt_exact_when_present_pct": 47.06,
+          "amt_applicable_n": 136,
+          "date_exact_when_present_pct": 96.67,
+          "date_applicable_n": 451,
+          "rep_loop_rate_pct": 1.36,
+          "single_call_latency_ms": {
+            "mean": 1429.9,
+            "p50": 1345.6,
+            "p95": 1864.3,
+            "probe_n": 30
+          }
+        },
+        "english": {
+          "n": 236,
+          "schema_ok_pct": 95.76,
+          "status_acc_pct": 84.75,
+          "sentiment_acc_pct": 71.61,
+          "res_exact_pct": 66.1,
+          "id_exact_when_present_pct": 77.33,
+          "id_applicable_n": 225,
+          "amt_exact_when_present_pct": 42.22,
+          "amt_applicable_n": 45,
+          "date_exact_when_present_pct": 95.56,
+          "date_applicable_n": 135,
+          "rep_loop_rate_pct": 0.85,
+          "single_call_latency_ms": {
+            "mean": 1557.8,
+            "p50": 1587.3,
+            "p95": 1864.3,
+            "probe_n": 10
+          }
+        },
+        "hindi": {
+          "n": 236,
+          "schema_ok_pct": 98.73,
+          "status_acc_pct": 81.78,
+          "sentiment_acc_pct": 67.37,
+          "res_exact_pct": 65.25,
+          "id_exact_when_present_pct": 76.92,
+          "id_applicable_n": 221,
+          "amt_exact_when_present_pct": 54.76,
+          "amt_applicable_n": 42,
+          "date_exact_when_present_pct": 97.87,
+          "date_applicable_n": 141,
+          "rep_loop_rate_pct": 1.69,
+          "single_call_latency_ms": {
+            "mean": 1480.8,
+            "p50": 1345.6,
+            "p95": 2988.5,
+            "probe_n": 10
+          }
+        },
+        "hinglish": {
+          "n": 335,
+          "schema_ok_pct": 98.21,
+          "status_acc_pct": 82.09,
+          "sentiment_acc_pct": 71.94,
+          "res_exact_pct": 60.0,
+          "id_exact_when_present_pct": 72.58,
+          "id_applicable_n": 310,
+          "amt_exact_when_present_pct": 44.9,
+          "amt_applicable_n": 49,
+          "date_exact_when_present_pct": 96.57,
+          "date_applicable_n": 175,
+          "rep_loop_rate_pct": 1.49,
+          "single_call_latency_ms": {
+            "mean": 1251.2,
+            "p50": 1316.2,
+            "p95": 1428.3,
+            "probe_n": 10
+          }
+        }
+      }
+    },
+    {
+      "config": {
+        "name": "beam4_rp1.2_nr8",
+        "beam_size": 4,
+        "repetition_penalty": 1.2,
+        "no_repeat_ngram_size": 8
+      },
+      "total_wall_s": 325.98,
+      "batch_ms_per_call": 403.9,
+      "metrics": {
+        "overall": {
+          "n": 807,
+          "schema_ok_pct": 99.38,
+          "status_acc_pct": 82.28,
+          "sentiment_acc_pct": 72.49,
+          "res_exact_pct": 63.44,
+          "id_exact_when_present_pct": 60.98,
+          "id_applicable_n": 756,
+          "amt_exact_when_present_pct": 43.38,
+          "amt_applicable_n": 136,
+          "date_exact_when_present_pct": 96.67,
+          "date_applicable_n": 451,
+          "rep_loop_rate_pct": 14.13,
+          "single_call_latency_ms": {
+            "mean": 1510.5,
+            "p50": 1499.9,
+            "p95": 1897.0,
+            "probe_n": 30
+          }
+        },
+        "english": {
+          "n": 236,
+          "schema_ok_pct": 100.0,
+          "status_acc_pct": 82.2,
+          "sentiment_acc_pct": 74.15,
+          "res_exact_pct": 66.1,
+          "id_exact_when_present_pct": 72.89,
+          "id_applicable_n": 225,
+          "amt_exact_when_present_pct": 40.0,
+          "amt_applicable_n": 45,
+          "date_exact_when_present_pct": 94.81,
+          "date_applicable_n": 135,
+          "rep_loop_rate_pct": 17.8,
+          "single_call_latency_ms": {
+            "mean": 1578.7,
+            "p50": 1526.4,
+            "p95": 1959.0,
+            "probe_n": 10
+          }
+        },
+        "hindi": {
+          "n": 236,
+          "schema_ok_pct": 98.73,
+          "status_acc_pct": 81.78,
+          "sentiment_acc_pct": 69.92,
+          "res_exact_pct": 65.25,
+          "id_exact_when_present_pct": 57.47,
+          "id_applicable_n": 221,
+          "amt_exact_when_present_pct": 50.0,
+          "amt_applicable_n": 42,
+          "date_exact_when_present_pct": 97.16,
+          "date_applicable_n": 141,
+          "rep_loop_rate_pct": 13.98,
+          "single_call_latency_ms": {
+            "mean": 1533.8,
+            "p50": 1592.0,
+            "p95": 1791.7,
+            "probe_n": 10
+          }
+        },
+        "hinglish": {
+          "n": 335,
+          "schema_ok_pct": 99.4,
+          "status_acc_pct": 82.69,
+          "sentiment_acc_pct": 73.13,
+          "res_exact_pct": 60.3,
+          "id_exact_when_present_pct": 54.84,
+          "id_applicable_n": 310,
+          "amt_exact_when_present_pct": 40.82,
+          "amt_applicable_n": 49,
+          "date_exact_when_present_pct": 97.71,
+          "date_applicable_n": 175,
+          "rep_loop_rate_pct": 11.64,
+          "single_call_latency_ms": {
+            "mean": 1419.0,
+            "p50": 1415.4,
+            "p95": 1525.5,
+            "probe_n": 10
+          }
+        }
+      }
+    }
+  ]
+}

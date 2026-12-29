@@ -1,0 +1,141 @@
+{
+  "train_total": 3995,
+  "dv_total": 1314,
+  "cs_total": 2681,
+  "unique_strict_leaks": {
+    "total": 750,
+    "pct": 18.77,
+    "dv": 745,
+    "dv_pct": 56.7,
+    "cs": 5,
+    "cs_pct": 0.19
+  },
+  "unique_including_generic_timelines": {
+    "total": 976,
+    "pct": 24.43
+  },
+  "patterns": {
+    "same agent keeps ticket open": {
+      "total": 134,
+      "pct": 3.35,
+      "dv": 134,
+      "cs": 0
+    },
+    "same agent (any mention)": {
+      "total": 249,
+      "pct": 6.23,
+      "dv": 245,
+      "cs": 4
+    },
+    "submit the requested detail": {
+      "total": 134,
+      "pct": 3.35,
+      "dv": 134,
+      "cs": 0
+    },
+    "detail/document": {
+      "total": 131,
+      "pct": 3.28,
+      "dv": 131,
+      "cs": 0
+    },
+    "Customer to submit the requested detail/document": {
+      "total": 131,
+      "pct": 3.28,
+      "dv": 131,
+      "cs": 0
+    },
+    "supervisor/operations desk": {
+      "total": 183,
+      "pct": 4.58,
+      "dv": 183,
+      "cs": 0
+    },
+    "specialist/audit/backend": {
+      "total": 2,
+      "pct": 0.05,
+      "dv": 2,
+      "cs": 0
+    },
+    "Specialist team to review and update customer": {
+      "total": 205,
+      "pct": 5.13,
+      "dv": 205,
+      "cs": 0
+    },
+    "account setting refresh/reset": {
+      "total": 7,
+      "pct": 0.18,
+      "dv": 7,
+      "cs": 0
+    },
+    "confirmation email/SMS": {
+      "total": 2,
+      "pct": 0.05,
+      "dv": 2,
+      "cs": 0
+    },
+    "check status tomorrow and call back customer": {
+      "total": 195,
+      "pct": 4.88,
+      "dv": 195,
+      "cs": 0
+    },
+    "Same agent to check status tomorrow": {
+      "total": 111,
+      "pct": 2.78,
+      "dv": 111,
+      "cs": 0
+    },
+    "exception handling": {
+      "total": 30,
+      "pct": 0.75,
+      "dv": 30,
+      "cs": 0
+    },
+    "automated system cycle": {
+      "total": 12,
+      "pct": 0.3,
+      "dv": 12,
+      "cs": 0
+    },
+    "no team handover / no handover": {
+      "total": 1,
+      "pct": 0.03,
+      "dv": 0,
+      "cs": 1
+    },
+    "slash-delimited template (word/word)": {
+      "total": 338,
+      "pct": 8.46,
+      "dv": 338,
+      "cs": 0
+    },
+    "generic timeline: within 2 business days": {
+      "total": 224,
+      "pct": 5.61,
+      "dv": 224,
+      "cs": 0
+    },
+    "generic timeline: within 48 hours": {
+      "total": 395,
+      "pct": 9.89,
+      "dv": 222,
+      "cs": 173
+    }
+  },
+  "shared_vocabulary_mismatch": {
+    "models_final_dir": "models/final",
+    "spiece_size": 32000,
+    "shared_vocab_size": 32000,
+    "positional_matches": 3,
+    "matching_positions": [
+      "<pad>",
+      "</s>",
+      "<unk>"
+    ],
+    "eval_used_fixed_vocab_copy": true,
+    "models_final_modified": false,
+    "root_cause": "ct2-transformers-converter ran on best_model (without spiece.model) under transformers 5.x and emitted dummy <extra_id_*> tokens into shared_vocabulary.json"
+  }
+}
