@@ -92,7 +92,7 @@
     "exact_cross_split_dups": 0,
     "shingle_k": 5,
     "near_dup_threshold": 0.5,
-    "max_cross_split_jaccard": 0.1739,
+    "max_cross_split_jaccard": 0.2943,
     "near_dup_count": 0,
     "top_near_dups": []
   }

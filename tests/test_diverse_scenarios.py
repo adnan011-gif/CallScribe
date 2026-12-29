@@ -37,3 +37,19 @@ def test_diverse_specs_10_per_scenario_and_interleaved() -> None:
     # First 420 specs hit all 420 distinct scenarios before repeating!
     assert len({s.scenario_key for s in specs[:420]}) == 420
     assert len({s.primary_id for s in specs}) == 4_200
+
+
+def test_outcomes_by_status_have_no_leaked_instruction_templates() -> None:
+    import generate_data as gd
+
+    for status, entries in gds.OUTCOMES_BY_STATUS.items():
+        for outcome, hint, _sent in entries:
+            fake = {
+                "call_summary": outcome,
+                "customer_issue": "Test issue",
+                "action_taken": outcome,
+                "resolution": "Not yet resolved" if status != "Resolved" else "Fixed.",
+                "next_steps": hint,
+            }
+            leaks = gd.find_instruction_leaks(fake)
+            assert not leaks, f"OUTCOMES_BY_STATUS[{status!r}] contains leak(s): {leaks}"

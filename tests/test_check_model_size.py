@@ -116,3 +116,50 @@ def test_fails_on_broken_symlink(tmp_path: Path) -> None:
     result = run_check(str(tmp_path))
     assert result.returncode == 1
     assert "broken symlinks" in result.stderr
+
+
+def test_vocab_matches_spiece_passes_and_fails_on_mismatch(tmp_path: Path) -> None:
+    import json
+    import shutil
+    import sentencepiece as spm
+
+    src_sp = Path(__file__).resolve().parent.parent / "models" / "final" / "spiece.model"
+    if not src_sp.exists():
+        import pytest
+        pytest.skip("models/final/spiece.model not present locally")
+
+    shutil.copy2(src_sp, tmp_path / "spiece.model")
+    sp = spm.SentencePieceProcessor(model_file=str(tmp_path / "spiece.model"))
+    pieces = [sp.id_to_piece(i) for i in range(sp.get_piece_size())]
+    (tmp_path / "shared_vocabulary.json").write_text(
+        json.dumps(pieces, ensure_ascii=False), encoding="utf-8"
+    )
+    ok_res = run_check(str(tmp_path))
+    assert ok_res.returncode == 0, ok_res.stderr
+
+    # Corrupt a single entry (like the transformers 5.x bug).
+    bad_pieces = list(pieces)
+    bad_pieces[3] = "<extra_id_99>"
+    (tmp_path / "shared_vocabulary.json").write_text(
+        json.dumps(bad_pieces, ensure_ascii=False), encoding="utf-8"
+    )
+    fail_res = run_check(str(tmp_path))
+    assert fail_res.returncode == 1
+    assert "mismatches spiece.model" in fail_res.stderr
+
+
+def test_real_models_final_vocab_matches_spiece() -> None:
+    import json
+    import pytest
+    import sentencepiece as spm
+
+    final_dir = Path(__file__).resolve().parent.parent / "models" / "final"
+    sp_path = final_dir / "spiece.model"
+    sv_path = final_dir / "shared_vocabulary.json"
+    if not (sp_path.exists() and sv_path.exists()):
+        pytest.skip("models/final/ not present locally")
+
+    sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+    sp_pieces = [sp.id_to_piece(i) for i in range(sp.get_piece_size())]
+    sv_pieces = json.loads(sv_path.read_text(encoding="utf-8"))
+    assert sv_pieces == sp_pieces, "models/final/shared_vocabulary.json does not match spiece.model!"

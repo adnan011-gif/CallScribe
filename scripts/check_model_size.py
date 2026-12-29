@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import sys
 from typing import Sequence
@@ -108,6 +109,39 @@ def format_report(
     return "\n".join(lines)
 
 
+def verify_vocab_matches_spiece(model_dir: Path) -> str | None:
+    """Return an error message if shared_vocabulary.json and spiece.model disagree."""
+    sv_path = model_dir / "shared_vocabulary.json"
+    sp_path = model_dir / "spiece.model"
+    if not (sv_path.exists() and sp_path.exists()):
+        return None
+    try:
+        sv = json.loads(sv_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return f"could not read shared_vocabulary.json: {exc}"
+    if not isinstance(sv, list):
+        return "shared_vocabulary.json must be a JSON array of token strings"
+    try:
+        import sentencepiece as spm
+    except ImportError:
+        return "sentencepiece is required to verify shared_vocabulary.json against spiece.model"
+    sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+    sp_pieces = [sp.id_to_piece(i) for i in range(sp.get_piece_size())]
+    if len(sv) != len(sp_pieces):
+        return (
+            f"shared_vocabulary.json length ({len(sv)}) != "
+            f"spiece.model size ({len(sp_pieces)})"
+        )
+    mismatches = [i for i, (a, b) in enumerate(zip(sv, sp_pieces)) if a != b]
+    if mismatches:
+        first = mismatches[0]
+        return (
+            f"shared_vocabulary.json mismatches spiece.model at {len(mismatches)}/{len(sp_pieces)} "
+            f"positions (first diff at index {first}: shared_vocab={sv[first]!r}, spiece={sp_pieces[first]!r})"
+        )
+    return None
+
+
 def check_model_dir(
     model_dir: Path,
     max_bytes: int,
@@ -163,6 +197,12 @@ def check_model_dir(
             file=sys.stderr,
         )
         failed = True
+
+    if not lfs_pointers:
+        vocab_err = verify_vocab_matches_spiece(model_dir)
+        if vocab_err:
+            print(f"FAIL: {vocab_err}", file=sys.stderr)
+            failed = True
 
     if failed:
         return 1

@@ -119,37 +119,37 @@ DOMAIN_PROBLEMS: dict[str, list[tuple[str, bool, bool]]] = {
 OUTCOMES_BY_STATUS: dict[str, list[tuple[str, str, str]]] = {
     "Resolved": [
         (
-            "same agent fixed it live via account setting refresh/reset and customer confirmed working on call",
-            "Next steps: None",
+            "the agent fixed the issue during the call by updating the relevant account setting, and the customer confirmed it is now working",
+            "resolved live on the call with no further follow-up needed",
             "Positive",
         ),
         (
-            "same agent cleared the issue or sent confirmation email/SMS, customer calmly acknowledged completion",
-            "Next steps: None",
+            "the agent resolved the issue during the call and sent a confirmation message, and the customer calmly accepted the outcome",
+            "resolved live on the call with no further follow-up needed",
             "Neutral",
         ),
     ],
     "Pending": [
         (
-            "waiting for customer to upload/confirm required detail or document in the official app, NO team handover",
-            "Next steps: Customer to submit the requested detail/document; same agent keeps ticket open",
+            "the case remains open because the customer needs to submit the missing document or information through the mobile app, handled without transferring to another team",
+            "open until the customer uploads the specific document or detail named in the call",
             "Neutral",
         ),
         (
-            "kept open by same agent awaiting tomorrow's automated system cycle or callback slot, NO team handover",
-            "Next steps: Same agent to check status tomorrow and call back customer",
+            "the case remains open awaiting an overnight update, and the agent promised to check again tomorrow and call back without transferring to another team",
+            "open until the agent checks back tomorrow and calls the customer",
             "Negative",
         ),
     ],
     "Escalated": [
         (
-            "agent confirmed ticket created and handed over to the relevant specialist/audit/backend team for review",
-            "Next steps: Specialist team to review and update customer within 48 hours",
+            "the agent created a ticket and handed the case over to the dedicated review team for further investigation",
+            "handed over to the specific review team named in the call with their stated update timeline",
             "Negative",
         ),
         (
-            "agent confirmed ticket created and escalated to a senior supervisor/operations desk for exception handling",
-            "Next steps: Supervisor/operations desk to verify and contact customer within 2 business days",
+            "the agent created a ticket and passed the case to a senior team lead for manual approval",
+            "handed over to the senior team named in the call with their stated follow-up timeline",
             "Neutral",
         ),
     ],

@@ -580,7 +580,9 @@ def build_prompt(batch: Sequence[CallSpec]) -> str:
         "- call_summary: 2-3 complete sentences, grounded strictly in transcript facts.\n"
         "- resolution: " + RESOLUTION_RULE + " For Resolved calls, write only what was confirmed fixed.\n"
         "- next_steps: Keep the exact stated owner (e.g., Customer, Agent, Fraud team, Logistics team, Underwriting team), "
-        "specific document names (e.g., Aadhaar card), and stated timeline from the transcript, or 'None' if none remain.\n"
+        "specific document names (e.g., Aadhaar card), and stated timeline from the transcript, or 'None' if none remain. "
+        "NEVER copy scenario_hint wording, meta-instructions (e.g. 'same agent keeps ticket open', 'no team handover'), "
+        "or slash-delimited templates (e.g. 'detail/document', 'supervisor/operations desk', 'refresh/reset') into ANY note field.\n"
         "- STATUS RULES:\n"
         f"{status_lines}\n\n"
         "Items to generate:\n"
@@ -761,6 +763,43 @@ def _notes_text(record: dict[str, Any]) -> str:
     )
 
 
+_INSTRUCTION_LEAK_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"same agent keeps ticket open", re.I), "same agent keeps ticket open"),
+    (re.compile(r"\bsame agent\b", re.I), "same agent"),
+    (re.compile(r"submit the requested detail", re.I), "submit the requested detail"),
+    (re.compile(r"detail/document", re.I), "detail/document"),
+    (re.compile(r"supervisor/operations desk", re.I), "supervisor/operations desk"),
+    (re.compile(r"specialist/audit/backend", re.I), "specialist/audit/backend"),
+    (re.compile(r"specialist team to review and update customer", re.I), "specialist team to review and update customer"),
+    (re.compile(r"account setting refresh/reset", re.I), "account setting refresh/reset"),
+    (re.compile(r"check status tomorrow and call back customer", re.I), "check status tomorrow and call back customer"),
+    (re.compile(r"no(?: team)? handover", re.I), "no team handover"),
+    (re.compile(r"exception handling", re.I), "exception handling"),
+    (re.compile(r"automated system cycle", re.I), "automated system cycle"),
+    (re.compile(r"outcome expectation", re.I), "outcome expectation"),
+    (re.compile(r"scenario_hint", re.I), "scenario_hint"),
+    (
+        re.compile(
+            r"\b(?:detail/document|refresh/reset|email/sms|specialist/audit|audit/backend|"
+            r"supervisor/operations|ticket/case|fee/charge|team/desk|upload/confirm|"
+            r"proof/document|setting/configuration)\b",
+            re.I,
+        ),
+        "slash-delimited template phrase",
+    ),
+)
+
+
+def find_instruction_leaks(record: dict[str, Any]) -> list[str]:
+    """Return any scenario-instruction or template phrases leaked into note fields."""
+    notes = _notes_text(record)
+    hits: list[str] = []
+    for pat, label in _INSTRUCTION_LEAK_PATTERNS:
+        if pat.search(notes):
+            hits.append(label)
+    return hits
+
+
 def _check_note_grounding(record: dict[str, Any], expected: CallSpec | None) -> list[str]:
     errors: list[str] = []
     notes = _notes_text(record)
@@ -885,6 +924,10 @@ def validate_record(record: dict[str, Any], expected: CallSpec | None = None) ->
 
     # Strict grounding & no-personal-names check on notes.
     errors.extend(_check_note_grounding(record, expected=expected))
+
+    # Reject scenario-instruction / template text leaked into notes.
+    for leak in find_instruction_leaks(record):
+        errors.append(f"note contains leaked scenario instruction text: {leak!r}")
 
     try:
         summary = CallSummary(

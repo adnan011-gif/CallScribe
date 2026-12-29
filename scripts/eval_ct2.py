@@ -62,7 +62,33 @@ def parse_fields(text: str) -> dict[str, str]:
     return parsed
 
 
+def truncate_after_status(text: str) -> str:
+    """Stop output immediately after the Call Status value."""
+    m = re.search(r"(Call Status:\s*(?:Resolved|Pending|Escalated))", text)
+    if m:
+        return text[: m.end()].strip()
+    return text.strip()
+
+
+def has_within_field_loop(parsed: dict[str, str], hit_max_len: bool = False) -> bool:
+    """Detect repetition loops inside a single field (ignore legitimate cross-field reuse)."""
+    if hit_max_len:
+        return True
+    for val in parsed.values():
+        words = val.lower().split()
+        if len(words) >= 12:
+            ngrams4 = Counter(tuple(words[i : i + 4]) for i in range(len(words) - 3))
+            if ngrams4 and ngrams4.most_common(1)[0][1] >= 3:
+                return True
+        if len(words) >= 16:
+            ngrams6 = Counter(tuple(words[i : i + 6]) for i in range(len(words) - 5))
+            if ngrams6 and ngrams6.most_common(1)[0][1] >= 2:
+                return True
+    return False
+
+
 def has_repetition_loop(text: str, hit_max_len: bool = False) -> bool:
+    """Legacy whole-text check kept for comparison."""
     if hit_max_len:
         return True
     words = text.lower().split()
@@ -159,6 +185,7 @@ def evaluate_config(
             "id_applicable": 0,
             "id_exact": 0,
             "id_all_exact": 0,
+            "id_corrupted": 0,
             "amt_applicable": 0,
             "amt_exact": 0,
             "amt_all_exact": 0,
@@ -166,6 +193,8 @@ def evaluate_config(
             "date_exact": 0,
             "date_all_exact": 0,
             "rep_loops": 0,
+            "old_rep_loops": 0,
+            "hit_max_len": 0,
         }
 
     buckets: dict[str, dict[str, int]] = {
@@ -178,20 +207,27 @@ def evaluate_config(
 
     for r, res in zip(rows, results):
         hyp_pieces = res.hypotheses[0]
-        hit_max = len(hyp_pieces) >= max_decoding_length
-        pred_text = sp.decode(hyp_pieces)
+        raw_text = sp.decode(hyp_pieces)
+        pred_text = truncate_after_status(raw_text)
+        # Only count max-length hit if Call Status wasn't completed cleanly.
+        completed_status = bool(re.search(r"Call Status:\s*(?:Resolved|Pending|Escalated)\b", raw_text))
+        hit_max = (len(hyp_pieces) >= max_decoding_length) and (not completed_status)
         parsed = parse_fields(pred_text)
 
         schema_ok = len(parsed) == len(OUTPUT_FIELDS)
         st_ok = parsed.get("Call Status", "") == r["call_status"]
         sent_ok = parsed.get("Customer Sentiment", "") == r["customer_sentiment"]
         res_ok = parsed.get("Resolution", "").strip() == r["resolution"].strip()
-        loop = has_repetition_loop(pred_text, hit_max_len=hit_max)
+        loop = has_within_field_loop(parsed, hit_max_len=hit_max)
+        old_loop = has_repetition_loop(pred_text, hit_max_len=(len(hyp_pieces) >= max_decoding_length))
 
+        tx_ids = set(_ID_RE.findall(r.get("transcript", "")))
         tgt_notes = _notes_from_record(r)
         prd_notes = _notes_from_parsed(parsed)
         tgt_ids = set(_ID_RE.findall(tgt_notes))
         prd_ids = set(_ID_RE.findall(prd_notes))
+        # Corrupted/invented ID = any ID emitted in notes that does NOT exist verbatim in transcript.
+        corrupted_ids = prd_ids - tx_ids
         tgt_amts = _extract_amounts(tgt_notes)
         prd_amts = _extract_amounts(prd_notes)
         tgt_dates = _extract_normalized_dates(tgt_notes)
@@ -205,6 +241,9 @@ def evaluate_config(
             if sent_ok: b["sent_ok"] += 1
             if res_ok: b["res_exact"] += 1
             if loop: b["rep_loops"] += 1
+            if old_loop: b["old_rep_loops"] += 1
+            if hit_max: b["hit_max_len"] += 1
+            if corrupted_ids: b["id_corrupted"] += 1
 
             if tgt_ids:
                 b["id_applicable"] += 1
@@ -261,11 +300,16 @@ def evaluate_config(
             "res_exact_pct": _pct(b["res_exact"], b["n"]),
             "id_exact_when_present_pct": _pct(b["id_exact"], b["id_applicable"]),
             "id_applicable_n": b["id_applicable"],
+            "id_corrupted_n": b["id_corrupted"],
+            "id_corrupted_pct": _pct(b["id_corrupted"], b["n"]),
             "amt_exact_when_present_pct": _pct(b["amt_exact"], b["amt_applicable"]),
             "amt_applicable_n": b["amt_applicable"],
             "date_exact_when_present_pct": _pct(b["date_exact"], b["date_applicable"]),
             "date_applicable_n": b["date_applicable"],
             "rep_loop_rate_pct": _pct(b["rep_loops"], b["n"]),
+            "rep_loop_within_field_n": b["rep_loops"],
+            "old_rep_loop_rate_pct": _pct(b["old_rep_loops"], b["n"]),
+            "hit_max_len_n": b["hit_max_len"],
             "single_call_latency_ms": {"mean": mean_lat, "p50": p50_lat, "p95": p95_lat, "probe_n": len(lats)},
         }
 
@@ -278,8 +322,9 @@ def evaluate_config(
     print(
         f"[{name}] wall={total_wall_s:.1f}s ({batch_ms_per_call:.1f} ms/call batch) | "
         f"status={metrics['overall']['status_acc_pct']}% | sent={metrics['overall']['sentiment_acc_pct']}% | "
-        f"ID={metrics['overall']['id_exact_when_present_pct']}% | amt={metrics['overall']['amt_exact_when_present_pct']}% | "
-        f"date={metrics['overall']['date_exact_when_present_pct']}% | loop={metrics['overall']['rep_loop_rate_pct']}% | "
+        f"ID={metrics['overall']['id_exact_when_present_pct']}% (corrupted={metrics['overall']['id_corrupted_n']}) | "
+        f"amt={metrics['overall']['amt_exact_when_present_pct']}% | date={metrics['overall']['date_exact_when_present_pct']}% | "
+        f"loop_wf={metrics['overall']['rep_loop_rate_pct']}% (old={metrics['overall']['old_rep_loop_rate_pct']}%, max={metrics['overall']['hit_max_len_n']}) | "
         f"lat_p50={metrics['overall']['single_call_latency_ms']['p50']}ms",
         flush=True,
     )
@@ -331,10 +376,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     configs = [
         {"name": "greedy", "beam_size": 1, "repetition_penalty": 1.0, "no_repeat_ngram_size": 0},
-        {"name": "beam4_rp1.1_nr6", "beam_size": 4, "repetition_penalty": 1.1, "no_repeat_ngram_size": 6},
-        {"name": "beam4_rp1.1_nr8", "beam_size": 4, "repetition_penalty": 1.1, "no_repeat_ngram_size": 8},
-        {"name": "beam4_rp1.2_nr6", "beam_size": 4, "repetition_penalty": 1.2, "no_repeat_ngram_size": 6},
-        {"name": "beam4_rp1.2_nr8", "beam_size": 4, "repetition_penalty": 1.2, "no_repeat_ngram_size": 8},
+        {"name": "beam4_no_penalty", "beam_size": 4, "repetition_penalty": 1.0, "no_repeat_ngram_size": 0},
+        {"name": "beam4_rp1.05", "beam_size": 4, "repetition_penalty": 1.05, "no_repeat_ngram_size": 0},
     ]
 
     all_summaries: list[dict] = []

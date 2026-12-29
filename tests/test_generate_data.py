@@ -43,7 +43,7 @@ def make_valid_item(spec: gd.CallSpec) -> dict[str, str]:
         "scenario": spec.scenario,
         "transcript": transcript,
         "call_summary": f"Customer called regarding {id_phrase}. Agent checked the details.",
-        "customer_issue": spec.scenario,
+        "customer_issue": f"Issue reported with {id_phrase}.",
         "action_taken": "Agent checked the details on the call.",
         "resolution": "Resolved on the call." if spec.call_status == "Resolved" else "Not yet resolved",
         "next_steps": "None" if spec.call_status == "Resolved" else "Customer to await update.",
@@ -236,3 +236,33 @@ def test_run_generation_rejects_over_3_workers(tmp_path: Path) -> None:
     assert gd.run_generation(
         specs=gd.build_test10_v4_specs(), output_path=tmp_path / "x.jsonl", api_key="fake", max_workers=4,
     ) == gd.EXIT_ERROR
+
+
+def test_validate_record_rejects_instruction_text_in_notes() -> None:
+    rec = {
+        "sample_id": "dv_99999",
+        "domain": "banking",
+        "language": "english",
+        "scenario": "Test scenario",
+        "transcript": (
+            "Agent: Hello, I see your account ACC-12345678 needs verification.\n"
+            "Customer: Okay, what should I send?\n"
+            "Agent: Please upload your PAN card in the official app.\n"
+            "Customer: Sure, I will upload it today."
+        ),
+        "call_summary": "Customer inquired about account ACC-12345678. Agent requested a PAN card upload.",
+        "customer_issue": "Verification required for account ACC-12345678.",
+        "action_taken": "Agent requested a PAN card upload in the official app.",
+        "resolution": "Not yet resolved",
+        "next_steps": "Customer to submit the requested detail/document; same agent keeps ticket open.",
+        "customer_sentiment": "Neutral",
+        "call_status": "Pending",
+    }
+    errors = gd.validate_record(rec)
+    assert any("leaked scenario instruction text" in e for e in errors)
+    assert any("same agent" in e for e in errors)
+    assert any("detail/document" in e for e in errors)
+
+    # Clean rewrite passes.
+    clean = dict(rec, next_steps="Customer to upload PAN card in the official app.")
+    assert not any("leaked scenario instruction text" in e for e in gd.validate_record(clean))
