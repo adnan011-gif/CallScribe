@@ -64,6 +64,12 @@ Verify the final model folder stays strictly under 100 MB (decimal `100,000,000`
 python3 scripts/check_model_size.py models/final
 ```
 
+Run the offline Streamlit app locally (uses only `models/final/` on CPU, zero network calls):
+
+```bash
+streamlit run app.py
+```
+
 Run tests:
 
 ```bash

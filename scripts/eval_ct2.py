@@ -353,6 +353,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--report-json", type=Path, default=DEFAULT_REPORT_JSON)
     parser.add_argument("--samples-txt", type=Path, default=DEFAULT_SAMPLES_TXT)
+    parser.add_argument(
+        "--configs",
+        type=str,
+        default="greedy,beam4_no_penalty",
+        help="Comma-separated decoding config names: greedy, beam4_no_penalty, beam4_rp1.05",
+    )
     args = parser.parse_args(argv)
 
     import ctranslate2
@@ -370,11 +376,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         str(args.model_dir), device="cpu", compute_type="int8", intra_threads=0
     )
 
-    configs = [
-        {"name": "greedy", "beam_size": 1, "repetition_penalty": 1.0, "no_repeat_ngram_size": 0},
-        {"name": "beam4_no_penalty", "beam_size": 4, "repetition_penalty": 1.0, "no_repeat_ngram_size": 0},
-        {"name": "beam4_rp1.05", "beam_size": 4, "repetition_penalty": 1.05, "no_repeat_ngram_size": 0},
-    ]
+    available_configs = {
+        "greedy": {"name": "greedy", "beam_size": 1, "repetition_penalty": 1.0, "no_repeat_ngram_size": 0},
+        "beam4_no_penalty": {"name": "beam4_no_penalty", "beam_size": 4, "repetition_penalty": 1.0, "no_repeat_ngram_size": 0},
+        "beam4_rp1.05": {"name": "beam4_rp1.05", "beam_size": 4, "repetition_penalty": 1.05, "no_repeat_ngram_size": 0},
+    }
+    wanted = [c.strip() for c in args.configs.split(",") if c.strip()]
+    configs = [available_configs[w] for w in wanted]
 
     all_summaries: list[dict] = []
     best_detailed: list[dict] = []
