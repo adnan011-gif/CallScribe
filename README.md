@@ -97,6 +97,14 @@ Run tests:
 pytest -v
 ```
 
+## Dataset Licenses & Attribution
+
+- **Stage 1 pre-fine-tuning dataset (v4):** [`knkarthick/dialogsum`](https://huggingface.co/datasets/knkarthick/dialogsum) (DialogSum Corpus, Chen et al., 2021).
+  - **License:** **CC BY-NC-SA 4.0** (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International — <https://creativecommons.org/licenses/by-nc-sa/4.0/>).
+  - **Restriction:** **Non-commercial use only.** Any model checkpoint or derivative weights trained on DialogSum must carry attribution and share-alike terms, and may **not** be used for commercial purposes.
+  - **Modifications:** Dialogue speaker tags (`#Person1#:` / `#Person2#:`) are reformatted as `Agent:` / `Customer:` with the CallScribe prompt prefix for Stage 1 training.
+- **Evaluation isolation:** `data/regression_calls/` (3 hand-typed calls, reported separately and never counted in model selection) and `data/handwritten_test/` (reserved for v3 vs v4 evaluation) are **never** used for training, augmentation, or tuning.
+
 ## Status
 
 - [x] Step 1: Repository structure, pinned `requirements.txt`, `.gitignore`, `.gitattributes` (Git LFS), `README.md` skeleton, and model folder size gate script.
