@@ -24,29 +24,30 @@ Given a call transcript, CallScribe generates a structured **English** output wi
 - **Offline runtime:** **No network calls** at inference time.
 - **Deployment target:** **Streamlit** app on **Streamlit Community Cloud** (free tier: **690 MB–2.7 GB RAM**, 0.078–2 CPU cores, up to 50 GB storage). Keep runtime deployment deps lean (no `torch`/`transformers` at inference time) so the app and `< 100 MB` CTranslate2 `int8` model stay comfortably inside the 690 MB RAM floor.
 
-## Approach & Current Default View
+## How It Works: Model vs Rules
 
-CallScribe ships **100% offline** with two views in [app.py](app.py):
+CallScribe runs **100% offline** in [app.py](app.py) (`streamlit run app.py`) and clearly separates **AI-generated notes** from **rule-based checks**:
 
-1. **Default View — Offline Extractive Summary** (`src/callscribe/extractive.py`):
-   - **Customer issue:** quotes the customer's main problem turns verbatim (never paraphrased or translated).
-   - **Actions and next steps:** quotes agent turns containing actions, findings, promises, or timelines verbatim.
-   - **Details:** copies IDs/references, phone numbers, amounts, dates, and timelines directly from the transcript.
-   - **Suggested status and sentiment:** rule-based hints marked **"please confirm"**.
-   - Supports **English, Hindi (Devanagari), and Hinglish** using zero external model dependencies and `< 2 ms` latency.
-2. **Collapsed Section — `"Experimental AI draft - often inaccurate"`** (`src/callscribe/inference.py`):
-   - Uses our pruned `google/mt5-small` (32,000 tokens) fine-tuned on T4 GPU and quantized with **CTranslate2 (`int8`)** (`78.64 MB`, `< 100,000,000` bytes).
-   - Lazy-loaded on CPU only when explicitly expanded and clicked.
-   - Flags any ID, amount, or date not present in the transcript and any within-field repeated-phrase loop.
+### From the Fine-Tuned Model (`src/callscribe/inference.py`)
+Displayed immediately at the top under **`"AI summary (fine-tuned mT5-small) - verify before saving"`**:
+- **5-field English notes** (`Call Summary`, `Action Taken`, `Next Steps`, `Customer Sentiment`, `Call Status`), generated on CPU by our pruned `google/mt5-small` (32,000 tokens) fine-tuned on T4 GPU and quantized with **CTranslate2 (`int8`)** (`78.64 MB`, `< 100,000,000` bytes).
+- Stops cleanly after the `Call Status` value; reports real inference latency and model folder size.
+
+### From Deterministic Rules (`src/callscribe/extractive.py` + grounding checks)
+Displayed directly below under **`"Check against the call"`** (pure Python stdlib, `< 2 ms`, never paraphrased or translated):
+- **Extracted details:** verbatim IDs/references, 10-digit phone numbers, amounts, dates (English + Hindi Devanagari), and timelines.
+- **Quoted lines:** exact Customer issue turns and Agent action/promise/timeline turns from English, Hindi (Devanagari), and Hinglish transcripts.
+- **Rule-suggested status & sentiment:** keyword hints marked **`"please confirm"`**.
+- **Mismatch warnings:** flags any ID, amount, or date in the AI summary not found in the transcript (including alphanumeric IDs like `TKT784521`), any transcript ID missing from the AI summary, status/sentiment disagreements between model and rules, and any within-field repeated-phrase loop.
 
 ## Known Limits
 
-- **Why extractive is the default:** The v3 `int8` generative model scores high on unseen-problem status (`98.76%`) and sentiment (`86.49%`), but **hallucinates unfamiliar issues on unseen call types** (e.g., substituting seen training issues instead of rare real-world ones) and shows **ID corruption on Hindi transcripts** (`17/236` = `7.2%` on validation).
-- **Extractive view limits:**
-  - Quotes exact speaker turns — it does **not** translate Hindi/Hinglish lines into English or rewrite messy ASR text.
+- **Fine-tuned model limits:** The v3 `int8` model scores high on unseen-problem status (`98.76%`) and sentiment (`86.49%`) on the validation split, but **hallucinates unfamiliar issues and IDs on unseen real-world calls** (e.g., substituting `ORD SK789456` / `13 June` or `TKT784521` instead of `TXN784521`) and shows **Hindi ID corruption** (`17/236` = `7.2%` on validation). Always verify against `"Check against the call"` before saving.
+- **Rule-based check limits:**
+  - Quoted lines are never translated or rewritten from messy ASR text.
   - Requires `Agent:` / `Customer:` turn prefixes for accurate speaker attribution.
-  - Rule-based status and sentiment are only suggestions and must always be confirmed by an agent (e.g., subtle sarcasm or implied handover/closure can miss keyword rules).
-  - Unstructured numeric/worded details outside recognized ID, phone, currency, date, and timeline patterns may not appear under **Details** (though they stay intact in the quoted turns).
+  - Rule-based status and sentiment are only suggestions and must always be confirmed by an agent.
+  - Unstructured numeric/worded details outside recognized ID, phone, currency, date, and timeline patterns may not appear under extracted details (though they remain intact in the quoted turns).
 
 ## Repository Structure
 

@@ -70,6 +70,22 @@ def test_flags_ungrounded_id_amount_and_date() -> None:
     assert flags.repeated_phrases == []
 
 
+def test_flags_alphanumeric_hallucinated_ids_like_tkt784521() -> None:
+    tx = (
+        "Customer: The transaction ID is TXN784521.\n"
+        "Agent: Your complaint reference number is CMP90812."
+    )
+    parsed = {
+        "Call Summary": "Customer reported transaction issue; ticket TKT784521 created.",
+        "Action Taken": "Created ticket TKT784521.",
+        "Next Steps": "Await update.",
+        "Customer Sentiment": "Neutral",
+        "Call Status": "Pending",
+    }
+    flags = check_quality_flags(tx, parsed)
+    assert flags.ungrounded_ids == ["TKT784521"]
+
+
 def test_grounding_accepts_exact_entities_and_hindi_dates() -> None:
     tx = (
         "Agent: नमस्ते, आपका अकाउंट ACC-11223344 है।\n"

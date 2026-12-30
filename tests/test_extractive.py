@@ -164,9 +164,12 @@ def test_abcbank_english_handtyped_call() -> None:
     assert s.suggested_sentiment == "Neutral"
 
 
-def test_app_defaults_to_extractive_and_collapses_ai_draft() -> None:
+def test_app_shows_ai_summary_and_check_against_the_call() -> None:
     src = (ROOT / "app.py").read_text(encoding="utf-8")
     ast.parse(src, filename="app.py")
-    assert 'summarize_extractive(transcript)' in src
-    assert 'with st.expander("Experimental AI draft - often inaccurate", expanded=False):' in src
+    ai_idx = src.index("AI summary (fine-tuned mT5-small) - verify before saving")
+    check_idx = src.index("Check against the call")
+    assert ai_idx < check_idx
+    assert "summarize_extractive(transcript)" in src
+    assert "summarizer.summarize(transcript" in src
     assert "please confirm" in src.lower()
