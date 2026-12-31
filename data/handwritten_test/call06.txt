@@ -1,0 +1,25 @@
+Agent: नमस्कार सर, CityRide support में आपका स्वागत है। मैं पूजा बोल रही हूँ।
+
+Customer: जी, मेरी cab ride के लिए 286 रुपये दिख रहे थे, लेकिन मेरे card से 436 रुपये charge हुए हैं। ये extra 150 रुपये किस बात के हैं?
+
+Agent: मैं fare details check करती हूँ। क्या आप ride ID बता सकते हैं?
+
+Customer: CR-902144.
+
+Agent: धन्यवाद। यहाँ 286 रुपये base fare है और 150 रुपये airport pickup fee के रूप में जोड़े गए हैं।
+
+Customer: लेकिन मैंने airport से ride नहीं ली थी। मैं रेलवे स्टेशन से बैठा था।
+
+Agent: समझ गई। हो सकता है pickup location गलत दर्ज हुई हो। मैं fare review request raise कर सकती हूँ।
+
+Customer: हाँ, please raise it. और मुझे अभी refund चाहिए।
+
+Agent: पहले हमारी billing team location और trip record verify करेगी। मैंने request CRB-6018 दर्ज कर दी है। Review का अनुमानित समय two working days है।
+
+Customer: तो अभी refund confirm नहीं है?
+
+Agent: जी, अभी refund confirm नहीं है। अगर गलत charge साबित होता है, तो eligible amount original payment method में वापस किया जाएगा।
+
+Customer: ठीक है, मुझे email पर जवाब भेज दीजिए।
+
+Agent: मैंने email update की request जोड़ दी है।

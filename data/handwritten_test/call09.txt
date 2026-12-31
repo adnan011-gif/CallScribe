@@ -1,0 +1,23 @@
+Agent: Good afternoon, HomeStyle customer care. This is Neelam. How may I help?
+
+Customer: I ordered a study table, but the delivery team says they can't deliver it to my floor because the lift is too small. Nobody mentioned this when I ordered.
+
+Agent: I'm sorry for the inconvenience. Could you share the order number?
+
+Customer: HS-118204. I live on the fourth floor. The table is still with the delivery team.
+
+Agent: I can see the delivery attempt was marked unsuccessful due to access restrictions. Was there any discussion about carrying it up the stairs?
+
+Customer: They said they might do it if I pay extra, but they didn't tell me how much. I don't want to agree to an unknown charge.
+
+Agent: That's understandable. I can request a clarification from the delivery partner about the available options and any applicable fee.
+
+Customer: I would prefer delivery without an extra charge, but if that's not possible, tell me the exact amount before sending them again.
+
+Agent: I've recorded both preferences. The request number is HSD-5502. Our logistics team will contact you within one working day.
+
+Customer: Please don't mark it as delivered or completed. I still don't have the table.
+
+Agent: Certainly. The order is not marked delivered. The delivery issue remains open pending the logistics team's response.
+
+Customer: Okay, thank you.

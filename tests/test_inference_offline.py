@@ -86,6 +86,42 @@ def test_flags_alphanumeric_hallucinated_ids_like_tkt784521() -> None:
     assert flags.ungrounded_ids == ["TKT784521"]
 
 
+def test_flags_multi_hyphen_hallucinated_ids_like_t_sr_2044() -> None:
+    tx = (
+        "Customer: My booking reference is TE-660291.\n"
+        "Agent: I raised a request with our ticketing team under TE-SR-2044."
+    )
+    bad = {
+        "Call Summary": "Customer requested a correction for TE-660291. Ticket T-SR-2044 created.",
+        "Action Taken": "Agent created ticket T-SR-2044 and escalated to ticketing team.",
+        "Next Steps": "Ticketing team to reply within 24 hours.",
+        "Customer Sentiment": "Neutral",
+        "Call Status": "Escalated",
+    }
+    flags_bad = check_quality_flags(tx, bad)
+    assert flags_bad.ungrounded_ids == ["T-SR-2044"]
+
+    good = {
+        "Call Summary": "Customer requested a correction for TE-660291. Ticket TE-SR-2044 created.",
+        "Action Taken": "Agent created ticket TE-SR-2044 and escalated to ticketing team.",
+        "Next Steps": "Ticketing team to reply within 24 hours.",
+        "Customer Sentiment": "Neutral",
+        "Call Status": "Escalated",
+    }
+    assert check_quality_flags(tx, good).ungrounded_ids == []
+
+    # Also verify 3-digit multi-hyphen IDs like LL-INC-318 are matched properly.
+    tx_inc = "Agent: Incident reference is LL-INC-318."
+    bad_inc = {
+        "Call Summary": "Reported incident LL-INC-319.",
+        "Action Taken": "Logged ticket.",
+        "Next Steps": "Follow up.",
+        "Customer Sentiment": "Negative",
+        "Call Status": "Pending",
+    }
+    assert check_quality_flags(tx_inc, bad_inc).ungrounded_ids == ["LL-INC-319"]
+
+
 def test_grounding_accepts_exact_entities_and_hindi_dates() -> None:
     tx = (
         "Agent: नमस्ते, आपका अकाउंट ACC-11223344 है।\n"

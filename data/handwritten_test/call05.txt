@@ -1,0 +1,23 @@
+Agent: Welcome to Metro Mobile. You're speaking with Ishita. How can I assist?
+
+Customer: I need help with my prepaid recharge. I selected the 399 plan, but after payment my number is still showing the old plan.
+
+Agent: I can check that. What time did you recharge, and do you have the payment reference?
+
+Customer: Around 9 this morning. UPI reference 6084197721. The money was deducted.
+
+Agent: Thank you. I can see the payment was received, but the recharge request hasn't completed on our system.
+
+Customer: Does that mean I paid for nothing?
+
+Agent: Not necessarily. The recharge is still processing. I've submitted a manual status check under complaint MM-77104.
+
+Customer: I need data for a work call in an hour. Can you activate it now?
+
+Agent: I'm afraid I can't activate it manually from this screen. The recharge team will review it within four hours. If it cannot be completed, the payment will be sent for reversal.
+
+Customer: Please don't close the complaint until the plan is active or the money is back.
+
+Agent: Understood. The complaint will remain open while the payment status is being checked. You'll receive an SMS update.
+
+Customer: Thanks.

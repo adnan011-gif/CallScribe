@@ -1,0 +1,21 @@
+Agent: Good morning, you've reached NorthStar Bank support. This is Kavya. How can I help?
+
+Customer: Hi. I paid my electricity bill last night through your app. The money has gone from my account, but the electricity website still says the bill is unpaid.
+
+Agent: I understand. Could you tell me the amount and the transaction reference?
+
+Customer: It was 2,180 rupees. The reference is NSB641908.
+
+Agent: Thank you. I'm checking it now. I can see the payment is pending confirmation from the biller. It hasn't been marked as failed.
+
+Customer: So should I pay again? The due date is today and I don't want a late fee.
+
+Agent: Please don't make a second payment just yet, as that could result in a duplicate payment. I've raised a payment-status request, reference PS23017. Our team will check with the biller and send you an update within 24 hours.
+
+Customer: Okay, but can you guarantee it will be updated today?
+
+Agent: I can't guarantee that, but I've marked the due date concern in the request. If the payment ultimately fails, the amount will be reversed according to the bank's normal processing timeline.
+
+Customer: All right. Please send the update by SMS.
+
+Agent: I've added that preference. Thank you for calling.

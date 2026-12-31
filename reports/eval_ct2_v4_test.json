@@ -1,0 +1,114 @@
+{
+  "model_dir": "models/final (v4)",
+  "test_path": "data/splits/test.jsonl",
+  "test_count": 977,
+  "note": "One-time final synthetic test split evaluation after freezing v4. No further training or tuning.",
+  "result": {
+    "config": {
+      "name": "beam4_no_penalty",
+      "beam_size": 4,
+      "repetition_penalty": 1.0,
+      "no_repeat_ngram_size": 0
+    },
+    "total_wall_s": 303.2,
+    "batch_ms_per_call": 310.3,
+    "metrics": {
+      "overall": {
+        "n": 977,
+        "schema_ok_pct": 100.0,
+        "status_acc_pct": 96.72,
+        "sentiment_acc_pct": 93.35,
+        "id_exact_when_present_pct": 91.72,
+        "id_applicable_n": 918,
+        "id_corrupted_n": 0,
+        "id_corrupted_pct": 0.0,
+        "amt_exact_when_present_pct": 51.9,
+        "amt_applicable_n": 210,
+        "date_exact_when_present_pct": 97.48,
+        "date_applicable_n": 436,
+        "rep_loop_rate_pct": 0.1,
+        "rep_loop_within_field_n": 1,
+        "old_rep_loop_rate_pct": 75.95,
+        "hit_max_len_n": 0,
+        "single_call_latency_ms": {
+          "mean": 622.3,
+          "p50": 600.7,
+          "p95": 864.7,
+          "probe_n": 30
+        }
+      },
+      "english": {
+        "n": 313,
+        "schema_ok_pct": 100.0,
+        "status_acc_pct": 96.81,
+        "sentiment_acc_pct": 94.89,
+        "id_exact_when_present_pct": 90.78,
+        "id_applicable_n": 293,
+        "id_corrupted_n": 0,
+        "id_corrupted_pct": 0.0,
+        "amt_exact_when_present_pct": 51.52,
+        "amt_applicable_n": 66,
+        "date_exact_when_present_pct": 96.48,
+        "date_applicable_n": 142,
+        "rep_loop_rate_pct": 0.0,
+        "rep_loop_within_field_n": 0,
+        "old_rep_loop_rate_pct": 79.23,
+        "hit_max_len_n": 0,
+        "single_call_latency_ms": {
+          "mean": 598.8,
+          "p50": 596.9,
+          "p95": 647.1,
+          "probe_n": 10
+        }
+      },
+      "hindi": {
+        "n": 263,
+        "schema_ok_pct": 100.0,
+        "status_acc_pct": 96.58,
+        "sentiment_acc_pct": 90.49,
+        "id_exact_when_present_pct": 91.5,
+        "id_applicable_n": 247,
+        "id_corrupted_n": 0,
+        "id_corrupted_pct": 0.0,
+        "amt_exact_when_present_pct": 63.93,
+        "amt_applicable_n": 61,
+        "date_exact_when_present_pct": 96.33,
+        "date_applicable_n": 109,
+        "rep_loop_rate_pct": 0.0,
+        "rep_loop_within_field_n": 0,
+        "old_rep_loop_rate_pct": 79.47,
+        "hit_max_len_n": 0,
+        "single_call_latency_ms": {
+          "mean": 668.6,
+          "p50": 653.6,
+          "p95": 866.7,
+          "probe_n": 10
+        }
+      },
+      "hinglish": {
+        "n": 401,
+        "schema_ok_pct": 100.0,
+        "status_acc_pct": 96.76,
+        "sentiment_acc_pct": 94.01,
+        "id_exact_when_present_pct": 92.59,
+        "id_applicable_n": 378,
+        "id_corrupted_n": 0,
+        "id_corrupted_pct": 0.0,
+        "amt_exact_when_present_pct": 43.37,
+        "amt_applicable_n": 83,
+        "date_exact_when_present_pct": 98.92,
+        "date_applicable_n": 185,
+        "rep_loop_rate_pct": 0.25,
+        "rep_loop_within_field_n": 1,
+        "old_rep_loop_rate_pct": 71.07,
+        "hit_max_len_n": 0,
+        "single_call_latency_ms": {
+          "mean": 599.6,
+          "p50": 601.2,
+          "p95": 653.4,
+          "probe_n": 10
+        }
+      }
+    }
+  }
+}

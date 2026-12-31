@@ -1,0 +1,29 @@
+Agent: Hello, you're through to LearnLoop technical support. My name is Sam. What seems to be the issue?
+
+Customer: I can't join my live classes. The app opens, but when I tap Join Class it just keeps loading. Recorded videos are working.
+
+Agent: Thanks for explaining. Is this happening on Wi-Fi and mobile data, or only one connection?
+
+Customer: Both. I updated the app this morning and restarted my phone, but it didn't help.
+
+Agent: Which device are you using?
+
+Customer: A Samsung Galaxy A54, Android 14.
+
+Agent: I can see a service incident affecting live classrooms for some Android users. The engineering team is investigating it.
+
+Customer: So it's not my subscription? I paid for the annual plan last month.
+
+Agent: Your subscription is active. This appears to be a technical issue, not a payment or account problem.
+
+Customer: When will it be fixed? I have an exam session tonight.
+
+Agent: We don't have a confirmed restoration time yet. I've linked your account to incident LL-INC-318 and added your exam timing to the report.
+
+Customer: Can you send me a message when it's fixed?
+
+Agent: Yes, notifications are enabled for your account. For now, please try joining from the website if you have access to a computer. I can't promise that this workaround will work for every class.
+
+Customer: I'll try that. Thanks.
+
+Agent: You're welcome. The incident remains under investigation.

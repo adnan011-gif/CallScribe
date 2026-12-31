@@ -1,0 +1,25 @@
+Agent: Hello, this is Daniel from BrightNet broadband support. What can I help you with today?
+
+Customer: My connection keeps dropping every few minutes. It's been happening since Monday, mostly in the evening. I work from home, so it's becoming a real problem.
+
+Agent: Sorry about that. Have you restarted the router?
+
+Customer: Twice. It works for maybe ten minutes and then the red internet light comes back.
+
+Agent: I can see repeated disconnections on your line. There may be a fault outside the house, so a technician needs to inspect it.
+
+Customer: Can someone come after 5:30 tomorrow? I'm not home before then.
+
+Agent: I have an available visit window tomorrow between 6 and 8 PM. Shall I book that?
+
+Customer: Yes, please. And will there be a visit charge?
+
+Agent: Your plan includes one service visit for this issue, so there will be no visit charge unless the technician finds customer-caused equipment damage.
+
+Customer: That's fine.
+
+Agent: The appointment is booked under ticket BN-40962 for tomorrow, 6 to 8 PM. You'll receive a confirmation message shortly.
+
+Customer: Great. Please tell them to call before arriving.
+
+Agent: I've added that note. The connection issue is still open until the technician checks it.

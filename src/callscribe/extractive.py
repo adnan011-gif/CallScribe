@@ -12,12 +12,13 @@ import re
 
 _TURN_RE = re.compile(r"^\s*(Agent|Customer)\s*:\s*(.*)$", re.IGNORECASE)
 
-# IDs: hyphenated CallScribe IDs (ACC-1234, ORD-..., POL-..., TKT-...), masked ****1234,
-# and real-world alphanumeric IDs like SK789456, FN45219, TXN784521, CMP90812.
+# IDs: multi-hyphen (TE-SR-2044, LL-INC-318), single-hyphen (QC-731905, ACC-12345678),
+# unhyphenated alphanumeric (SK789456, FN45219, TXN784521, CMP90812), and masked ****1234.
 _ID_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\b(?:ACC|ORD|POL|TKT|REQ|SR|REF|TXN|CMP|INV|CLAIM)-\d{4,12}\b", re.IGNORECASE),
-    re.compile(r"\*{4}\d{4}\b"),
+    re.compile(r"\b[A-Z]{1,5}(?:-[A-Z]{1,5})+-\d{3,12}\b"),
+    re.compile(r"\b[A-Z]{2,5}-\d{3,12}\b"),
     re.compile(r"\b[A-Z]{2,5}\d{4,10}\b"),
+    re.compile(r"\*{4}\d{4}\b"),
 )
 _PHONE_RE = re.compile(r"(?<!\d)[6-9]\d{9}(?!\d)")
 

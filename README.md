@@ -40,14 +40,49 @@ Displayed directly below under **`"Check against the call"`** (pure Python stdli
 - **Rule-suggested status & sentiment:** keyword hints marked **`"please confirm"`**.
 - **Mismatch warnings:** flags any ID, amount, or date in the AI summary not found in the transcript (including alphanumeric IDs like `TKT784521`), any transcript ID missing from the AI summary, status/sentiment disagreements between model and rules, and any within-field repeated-phrase loop.
 
-## Known Limits
+## v4 Training Recipe
 
-- **Fine-tuned model limits:** The v3 `int8` model scores high on unseen-problem status (`98.76%`) and sentiment (`86.49%`) on the validation split, but **hallucinates unfamiliar issues and IDs on unseen real-world calls** (e.g., substituting `ORD SK789456` / `13 June` or `TKT784521` instead of `TXN784521`) and shows **Hindi ID corruption** (`17/236` = `7.2%` on validation). Always verify against `"Check against the call"` before saving.
+1. **Vocabulary pruning:** `google/mt5-small` pruned from 250,112 → **32,000 tokens** using English/Hindi public frequency (`Helsinki-NLP/opus-100` `en-hi` + Wikipedia samples) blended with SentencePiece scores (`76.8M` params).
+2. **Stage 1 (Dialogue Summarization):** Trained `fp32` on [`knkarthick/dialogsum`](https://huggingface.co/datasets/knkarthick/dialogsum) (`2` epochs, `LR=3e-4`, speaker tags normalized `#Person1#:` → `Agent:`, `#Person2#:` → `Customer:`).
+3. **Stage 2 (CallScribe 5-field Domain):** Fine-tuned from Stage 1's best checkpoint on **augmented training data only** (`3,995` original + `3,921` consistently augmented = **`7,916` rows** varying ID formats, brands, amounts, dates, timelines, and greetings — zero Gemini calls, zero overlap with `val`, `test`, `regression_calls`, or `handwritten_test`), `fp32`, **lower `LR=2e-4`**, early stopping (`PATIENCE=3`) on problem-level `val.jsonl`.
+4. **Export & Verification:** Quantized to **CTranslate2 `int8`** in `models/final/` (`78,636,257` bytes / `78.636 MB`, `< 100,000,000` bytes), `shared_vocabulary.json` rebuilt directly from `spiece.model` and verified by `scripts/check_model_size.py`, tracked via **Git LFS**.
+
+## v4 Evaluation Results (`beam4_no_penalty`, CPU `int8`)
+
+### Validation (`807` rows) & One-Time Synthetic Test (`977` rows)
+| Split | Schema OK | Status Acc | Sentiment Acc | ID Exact* | ID Corrupted | Amt Exact* | Date Exact* | Loop (Within-Field) | Hit Max | Latency p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Val (`807`)** | 100.00% | 98.64% | 90.33% | 82.42% (`751`) | **0 (0.00%)** | 48.57% (`140`) | 96.37% (`441`) | 0.37% (`3`) | 0 | 1105.8 / 1526.3 |
+| **Test (`977`, one-time)** | 100.00% | 96.72% | 93.35% | 91.72% (`918`) | **0 (0.00%)** | 51.90% (`210`) | 97.48% (`436`) | 0.10% (`1`) | 0 | 600.7 / 864.7 |
+
+*\*Exact match when present in target (denominator in parentheses).*
+
+- **Per-language test split (`977` rows):**
+  - **English (`313`):** status `96.81%`, sent `94.89%`, ID `90.78%` (`0` corrupted), amt `51.52%`, date `96.48%`, loop `0.00%`, p50 `596.9 ms`
+  - **Hindi (`263`):** status `96.58%`, sent `90.49%`, ID `91.50%` (`0` corrupted), amt `63.93%`, date `96.33%`, loop `0.00%`, p50 `653.6 ms`
+  - **Hinglish (`401`):** status `96.76%`, sent `94.01%`, ID `92.59%` (`0` corrupted), amt `43.37%`, date `98.92%`, loop `0.25%`, p50 `601.2 ms`
+
+### 10-Call Unseen Handwritten Test (`data/handwritten_test/handwritten_10.jsonl`)
+- **How they were written:** 10 realistic, hand-written calls (`call01.txt`–`call10.txt`: **6 English, 4 Hindi**) covering unseen real-world scenarios and ID styles (`NSB641908`, `PS23017`, `QC-731905`, `QCR-8821`, `BN-40962`, `MP550218`, `MC-19073`, `MM-77104`, `CR-902144`, `CRB-6018`, `LL-INC-318`, `SB-83019`, `HS-118204`, `HSD-5502`, `TE-660291`, `TE-SR-2044`), converted byte-for-byte verbatim to JSONL with zero text changes. **Never used for training or tuning.**
+- **Coverage caveat:** **No unseen Hinglish calls** were included in the 10-call deciding set (the separate 3-call log in `data/regression_calls/regression_3.jsonl` includes 1 Hinglish call, excluded from the v3 vs v4 decision).
+- **v3 vs v4 side-by-side (`beam4_no_penalty`, multi-hyphen ID check enabled):**
+  - **v3:** `schema_ok = 100%`, `loops = 0`, `corrupted_id_calls = 8/10`, `calls_with_any_warning = 9/10`
+  - **v4:** `schema_ok = 100%`, `loops = 0`, **`corrupted_id_calls = 1/10`**, **`calls_with_any_warning = 2/10`**
+
+## Known Limits & Failures
+
+- **Known v4 failures observed on the 10 handwritten calls:**
+  - `call10`: dropped `E` in multi-hyphen ID (`T-SR-2044` instead of `TE-SR-2044`; caught by the app's updated ID check) and misstated the issue as `"two additional travel tickets"` instead of a passenger-name spelling error.
+  - `call01`: described the unpaid electricity bill as `"unauthorized payment"` and dropped both IDs (`NSB641908`, `PS23017`).
+  - `call05`: hallucinated date `9 October` (caught by the app's date check).
+  - `call03`: awkward phrasing `"Customer to check the connection and call the customer back tomorrow"`.
+- **Omitted rupee amounts:** Stage 1 DialogSum pre-fine-tuning made summaries tighter/shorter, lowering amount exact-match on validation (`48.57%` vs v3 `63.57%`) because optional rupee amounts are sometimes omitted rather than mutated.
+- **No unseen Hinglish test in the 10-call set:** Hinglish performance is measured only on the synthetic validation (`99.40%` status, `90.75%` sentiment, `82.79%` ID exact) and test (`96.76%` status, `94.01%` sentiment, `92.59%` ID exact) splits plus the separate 1-call regression check.
 - **Rule-based check limits:**
   - Quoted lines are never translated or rewritten from messy ASR text.
   - Requires `Agent:` / `Customer:` turn prefixes for accurate speaker attribution.
   - Rule-based status and sentiment are only suggestions and must always be confirmed by an agent.
-  - Unstructured numeric/worded details outside recognized ID, phone, currency, date, and timeline patterns may not appear under extracted details (though they remain intact in the quoted turns).
+  - Unstructured details outside recognized ID, phone, currency, date, and timeline patterns may not appear under extracted details (though they remain intact in the quoted turns).
 
 ## Repository Structure
 
@@ -107,8 +142,8 @@ pytest -v
 
 ## Status
 
-- [x] Step 1: Repository structure, pinned `requirements.txt`, `.gitignore`, `.gitattributes` (Git LFS), `README.md` skeleton, and model folder size gate script.
-- [ ] Step 2: Data pipeline and prompt/output formatting.
-- [ ] Step 3: `google/mt5-small` vocabulary pruning.
-- [ ] Step 4: Fine-tuning on T4 GPU.
-- [ ] Step 5: CTranslate2 `int8` export, size verification (`< 100 MB`), and offline CPU inference.
+- [x] Step 1: Repository structure, pinned `requirements.txt`, `.gitignore`, `.gitattributes` (Git LFS), `README.md`, and model folder size + vocab gate.
+- [x] Step 2: Data pipeline, grounding checks, leak cleanup, problem-level splits, and training-only augmentation.
+- [x] Step 3: `google/mt5-small` 32,000-token vocabulary pruning (English/Hindi public frequency + SentencePiece scores).
+- [x] Step 4: v4 two-stage `fp32` training (Stage 1: DialogSum `CC BY-NC-SA 4.0` → Stage 2: augmented CallScribe calls).
+- [x] Step 5: CTranslate2 `int8` export (`78.64 MB`, `< 100 MB` via Git LFS), offline Streamlit app with `"Check against the call"`, full validation/test/handwritten evaluation, and verified offline fresh clone.

@@ -1,0 +1,122 @@
+{
+  "v3_dir": "models/final",
+  "v4_dir": "models/v4",
+  "mode": "beam4_no_penalty",
+  "handwritten_decision_set": null,
+  "regression_calls_separate_not_counted": {
+    "v3": {
+      "summary": {
+        "n": 3,
+        "schema_ok_pct": 100.0,
+        "loop_count": 0,
+        "corrupted_id_calls": 1,
+        "calls_with_any_warning": 2,
+        "latency_p50_ms": 2404.3,
+        "latency_mean_ms": 2399.0
+      },
+      "outputs": [
+        {
+          "sample_id": "reg_001_shopkart_hi",
+          "language": "hindi",
+          "latency_ms": 2572.9,
+          "pred": "Call Summary: Customer reported a missing item for order ORD SK789456 which was expected on 13 June. Agent confirmed the refund was processed and requested the customer to provide an update within the next day. Action Taken: Agent verified the refund status and confirmed the refund status in the app. Next Steps: Customer to provide an update within 2 days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported a missing item for order ORD SK789456 which was expected on 13 June. Agent confirmed the refund was processed and requested the customer to provide an update within the next day.",
+            "Action Taken": "Agent verified the refund status and confirmed the refund status in the app.",
+            "Next Steps": "Customer to provide an update within 2 days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": [
+            "Date(s) not found in transcript: 13 Jun"
+          ]
+        },
+        {
+          "sample_id": "reg_002_fastnet_hinglish",
+          "language": "hinglish",
+          "latency_ms": 2404.3,
+          "pred": "Call Summary: Customer reported intermittent Wi-Fi drops since 24 hours for account ending in their broadband router. The issue was resolved after the customer restarted the router and the agent created a support ticket. Action Taken: Agent created a support ticket and created a support ticket. Next Steps: None Customer Sentiment: Neutral Call Status: Resolved",
+          "pred_fields": {
+            "Call Summary": "Customer reported intermittent Wi-Fi drops since 24 hours for account ending in their broadband router. The issue was resolved after the customer restarted the router and the agent created a support ticket.",
+            "Action Taken": "Agent created a support ticket and created a support ticket.",
+            "Next Steps": "None",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Resolved"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "reg_003_abcbank_en",
+          "language": "english",
+          "latency_ms": 2219.7,
+          "pred": "Call Summary: Customer reported an unauthorized transaction of 4500 rupees on account ACC Bank dated 3 to 5 working days. Agent identified a technical issue and created ticket TKT784521 to track the dispute. Action Taken: Agent created ticket TKT784521 and requested a complaint to the customer. Next Steps: Customer to provide an update within 3 to 5 working days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized transaction of 4500 rupees on account ACC Bank dated 3 to 5 working days. Agent identified a technical issue and created ticket TKT784521 to track the dispute.",
+            "Action Taken": "Agent created ticket TKT784521 and requested a complaint to the customer.",
+            "Next Steps": "Customer to provide an update within 3 to 5 working days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: TKT784521"
+          ]
+        }
+      ]
+    },
+    "v4": {
+      "summary": {
+        "n": 3,
+        "schema_ok_pct": 100.0,
+        "loop_count": 0,
+        "corrupted_id_calls": 0,
+        "calls_with_any_warning": 0,
+        "latency_p50_ms": 2110.4,
+        "latency_mean_ms": 2034.7
+      },
+      "outputs": [
+        {
+          "sample_id": "reg_001_shopkart_hi",
+          "language": "hindi",
+          "latency_ms": 2372.8,
+          "pred": "Call Summary: Customer reported receiving a damaged item for order SK789456. The agent confirmed the recharge was due to a missing item and requested the customer to confirm the missing item. Action Taken: Agent verified the recharge and requested the customer to confirm the missing item. Next Steps: Customer to confirm the missing item in the app. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported receiving a damaged item for order SK789456. The agent confirmed the recharge was due to a missing item and requested the customer to confirm the missing item.",
+            "Action Taken": "Agent verified the recharge and requested the customer to confirm the missing item.",
+            "Next Steps": "Customer to confirm the missing item in the app.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "reg_002_fastnet_hinglish",
+          "language": "hinglish",
+          "latency_ms": 2110.4,
+          "pred": "Call Summary: Customer reported intermittent internet connectivity since 24 hours for account FN45219. Agent created ticket FN45219 and requested a technician to visit the router within 24 hours. Action Taken: Agent created ticket FN45219 and requested a technician to visit the router within 24 hours. Next Steps: Customer to visit the router within 24 hours. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported intermittent internet connectivity since 24 hours for account FN45219. Agent created ticket FN45219 and requested a technician to visit the router within 24 hours.",
+            "Action Taken": "Agent created ticket FN45219 and requested a technician to visit the router within 24 hours.",
+            "Next Steps": "Customer to visit the router within 24 hours.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "reg_003_abcbank_en",
+          "language": "english",
+          "latency_ms": 1621.0,
+          "pred": "Call Summary: Customer reported an unauthorized transaction of 4,500 rupees made on 21 evening on account TXN784521. Agent confirmed the transaction is pending due to a technical issue and created ticket TXN784521. Action Taken: Agent verified the transaction and created ticket TXN784521. Next Steps: Customer to provide an update within 3 to 5 working days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized transaction of 4,500 rupees made on 21 evening on account TXN784521. Agent confirmed the transaction is pending due to a technical issue and created ticket TXN784521.",
+            "Action Taken": "Agent verified the transaction and created ticket TXN784521.",
+            "Next Steps": "Customer to provide an update within 3 to 5 working days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        }
+      ]
+    }
+  }
+}

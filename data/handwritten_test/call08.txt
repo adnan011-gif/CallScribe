@@ -1,0 +1,25 @@
+Agent: नमस्कार, Sunrise Bank से निखिल बोल रहा हूँ। मैं आपकी कैसे सहायता कर सकता हूँ?
+
+Customer: मेरे account से 12,500 रुपये debit हुए हैं। मैंने कोई transaction नहीं किया। अभी-अभी SMS आया है।
+
+Agent: मैं समझ सकता हूँ कि यह चिंता की बात है। सबसे पहले, कृपया अपना OTP, PIN या पूरा card number किसी के साथ share न करें। क्या आपने transaction को अपने mobile banking app में भी देखा है?
+
+Customer: हाँ, app में भी दिख रहा है। Transaction description में online purchase लिखा है।
+
+Agent: ठीक है। सुरक्षा के लिए मैं आपके debit card को block करने की request शुरू कर सकता हूँ। क्या आप इसे block करना चाहते हैं?
+
+Customer: हाँ, तुरंत block कर दीजिए।
+
+Agent: Card ending 4821 block कर दिया गया है। Unauthorized transaction की dispute request भी दर्ज की है। Reference SB-83019 है।
+
+Customer: मेरे पैसे वापस कब आएँगे?
+
+Agent: अभी refund confirm नहीं कर सकता। बैंक को transaction की जाँच करनी होगी। आपको सात working days के भीतर जाँच की स्थिति का update मिलेगा।
+
+Customer: क्या मुझे branch जाना पड़ेगा?
+
+Agent: फिलहाल नहीं। अगर अतिरिक्त documents की ज़रूरत होगी तो हमारी team आपको registered number पर बताएगी।
+
+Customer: ठीक है। मुझे SMS भी भेज दीजिए।
+
+Agent: जी, confirmation SMS request कर दी है। Dispute अभी pending है।

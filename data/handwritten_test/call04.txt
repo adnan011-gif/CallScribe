@@ -1,0 +1,25 @@
+Agent: नमस्कार, MediCare Pharmacy support से रितु बोल रही हूँ। आपकी क्या समस्या है?
+
+Customer: जी, मैंने diabetes की दवा order की थी। App में delivered दिखा रहा है, लेकिन मुझे package मिला ही नहीं।
+
+Agent: असुविधा के लिए खेद है। आपका order ID क्या है?
+
+Customer: MP550218. Delivery का message दोपहर में आया था, लेकिन उस समय मैं घर पर नहीं था।
+
+Agent: क्या किसी family member या security guard ने parcel लिया होगा?
+
+Customer: मैंने guard से पूछा है, उनके पास भी कुछ नहीं आया। पड़ोसी से भी check कर लिया।
+
+Agent: ठीक है। हमारे delivery record में parcel delivered mark हुआ है, लेकिन proof of delivery की जाँच करनी होगी। मैं complaint दर्ज कर रही हूँ।
+
+Customer: इसमें कितने दिन लगेंगे? दवा खत्म होने वाली है।
+
+Agent: शिकायत MC-19073 है। टीम delivery partner से जाँच करेगी और 24 से 48 घंटे में आपको update देगी। मैं अभी replacement या refund का वादा नहीं कर सकती।
+
+Customer: ठीक है, लेकिन please इसे urgent mark कर दीजिए।
+
+Agent: मैंने medical urgency का note जोड़ दिया है। अगर दवा तुरंत चाहिए तो कृपया अपने डॉक्टर या नज़दीकी pharmacy से संपर्क करें; हम बिना जाँच के delivery confirm नहीं कर सकते।
+
+Customer: ठीक है।
+
+Agent: धन्यवाद।

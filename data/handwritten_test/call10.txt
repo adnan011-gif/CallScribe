@@ -1,0 +1,25 @@
+Agent: Hello, thank you for calling TravelEase support. This is Farhan. How can I help today?
+
+Customer: Hi. I booked two train tickets through your app. One passenger's name is spelled incorrectly. The journey is next week, so I want to know if it can be corrected.
+
+Agent: I can check the booking details. Please share your booking reference.
+
+Customer: TE-660291. The name currently says Rohan Mehta, but it should be Rohan Mehra. Just the last name has one letter wrong.
+
+Agent: Thank you. I'll check the ticket conditions. I can see both tickets are confirmed. Name changes may depend on the railway's rules, and I can't edit the passenger name directly from our support system.
+
+Customer: Can you at least tell me whether it can be fixed online?
+
+Agent: I don't have confirmation for this specific booking yet. I've raised a request with our ticketing team under TE-SR-2044. They will check the correction process and contact you by email within 24 hours.
+
+Customer: Should I cancel and book again?
+
+Agent: Please don't cancel based only on this call. Wait for the ticketing team's guidance, because cancellation may involve charges and I haven't confirmed whether a correction is allowed.
+
+Customer: All right. Please make sure they understand it's a spelling mistake, not a different passenger.
+
+Agent: I've added that exact detail to the request. Your tickets remain confirmed in the current booking while the query is being reviewed.
+
+Customer: Thanks for clarifying.
+
+Agent: You're welcome.

@@ -1,0 +1,453 @@
+{
+  "v3_dir": "models/v3",
+  "v4_dir": "models/final",
+  "mode": "beam4_no_penalty",
+  "handwritten_decision_set": {
+    "v3": {
+      "summary": {
+        "n": 10,
+        "schema_ok_pct": 100.0,
+        "loop_count": 0,
+        "corrupted_id_calls": 8,
+        "calls_with_any_warning": 9,
+        "latency_p50_ms": 1820.5,
+        "latency_mean_ms": 1755.8
+      },
+      "outputs": [
+        {
+          "sample_id": "call01",
+          "language": "english",
+          "latency_ms": 1533.9,
+          "pred": "Call Summary: Customer reported an unauthorized payment of 2180 rupees on their account. Agent raised a payment-status request via the mobile app, which the customer confirmed receiving during the call. Action Taken: Agent raised a payment-status request via the mobile app. Next Steps: None Customer Sentiment: Neutral Call Status: Resolved",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized payment of 2180 rupees on their account. Agent raised a payment-status request via the mobile app, which the customer confirmed receiving during the call.",
+            "Action Taken": "Agent raised a payment-status request via the mobile app.",
+            "Next Steps": "None",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Resolved"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call02",
+          "language": "hindi",
+          "latency_ms": 2000.5,
+          "pred": "Call Summary: Customer reported receiving a missing item for order QC-731905. Agent advised the customer to upload photos of the missing item via the app to proceed with the replacement. Action Taken: Agent created ticket TKT-8821 and instructed the customer to upload photos via the app. Next Steps: Customer to upload photos via the mobile app. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported receiving a missing item for order QC-731905. Agent advised the customer to upload photos of the missing item via the app to proceed with the replacement.",
+            "Action Taken": "Agent created ticket TKT-8821 and instructed the customer to upload photos via the app.",
+            "Next Steps": "Customer to upload photos via the mobile app.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: TKT-8821"
+          ]
+        },
+        {
+          "sample_id": "call03",
+          "language": "english",
+          "latency_ms": 2009.1,
+          "pred": "Call Summary: Customer reported intermittent Wi-Fi drops since 5 March for account ACC-40962. The issue was resolved after the customer restarted the router and the agent created ticket TKT-40962 to track the issue. Action Taken: Agent created ticket TKT-40962 and scheduled a follow-up call. Next Steps: Customer to provide an update within 6 to 8PM. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported intermittent Wi-Fi drops since 5 March for account ACC-40962. The issue was resolved after the customer restarted the router and the agent created ticket TKT-40962 to track the issue.",
+            "Action Taken": "Agent created ticket TKT-40962 and scheduled a follow-up call.",
+            "Next Steps": "Customer to provide an update within 6 to 8PM.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: ACC-40962, TKT-40962",
+            "Date(s) not found in transcript: 5 Mar"
+          ]
+        },
+        {
+          "sample_id": "call04",
+          "language": "hindi",
+          "latency_ms": 1796.4,
+          "pred": "Call Summary: Customer reported receiving a damaged item for order ORD-19073. Agent created ticket TKT-19073 and escalated the case to the delivery partner for a refund. Action Taken: Agent created ticket TKT-19073 and escalated the case to the delivery partner. Next Steps: Delivery partner to contact customer within 24 to 48 hours. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer reported receiving a damaged item for order ORD-19073. Agent created ticket TKT-19073 and escalated the case to the delivery partner for a refund.",
+            "Action Taken": "Agent created ticket TKT-19073 and escalated the case to the delivery partner.",
+            "Next Steps": "Delivery partner to contact customer within 24 to 48 hours.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: ORD-19073, TKT-19073"
+          ]
+        },
+        {
+          "sample_id": "call05",
+          "language": "english",
+          "latency_ms": 1555.3,
+          "pred": "Call Summary: Customer inquired about a delayed prepaid recharge deduction of 399 on 9 October for account ****77104. Agent explained that the payment is pending because the payment of 399 INR was not dispensed. Action Taken: Agent explained the requirement for a manual recharge to proceed with the recharge. Next Steps: None Customer Sentiment: Neutral Call Status: Resolved",
+          "pred_fields": {
+            "Call Summary": "Customer inquired about a delayed prepaid recharge deduction of 399 on 9 October for account ****77104. Agent explained that the payment is pending because the payment of 399 INR was not dispensed.",
+            "Action Taken": "Agent explained the requirement for a manual recharge to proceed with the recharge.",
+            "Next Steps": "None",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Resolved"
+          },
+          "warnings": [
+            "Date(s) not found in transcript: 9 Oct"
+          ]
+        },
+        {
+          "sample_id": "call06",
+          "language": "hindi",
+          "latency_ms": 1820.5,
+          "pred": "Call Summary: Customer reported an unauthorized charge of 186 INR on their broadband account ACC-902144. Agent created ticket TKT-6018 and escalated the case to the billing team for review. Action Taken: Agent created ticket TKT-6018 and escalated the case to the billing team. Next Steps: Billing team to review the case within 2 working days. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized charge of 186 INR on their broadband account ACC-902144. Agent created ticket TKT-6018 and escalated the case to the billing team for review.",
+            "Action Taken": "Agent created ticket TKT-6018 and escalated the case to the billing team.",
+            "Next Steps": "Billing team to review the case within 2 working days.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: ACC-902144, TKT-6018",
+            "Amount(s) not found in transcript: 186"
+          ]
+        },
+        {
+          "sample_id": "call07",
+          "language": "english",
+          "latency_ms": 1619.2,
+          "pred": "Call Summary: Customer reported a technical issue for a SIM subscription linked to account ACC-318 following a plan downgrade. The agent identified a service sync error and updated the account settings to resolve the issue. Action Taken: Agent updated the account settings to activate the service sync. Next Steps: None Customer Sentiment: Positive Call Status: Resolved",
+          "pred_fields": {
+            "Call Summary": "Customer reported a technical issue for a SIM subscription linked to account ACC-318 following a plan downgrade. The agent identified a service sync error and updated the account settings to resolve the issue.",
+            "Action Taken": "Agent updated the account settings to activate the service sync.",
+            "Next Steps": "None",
+            "Customer Sentiment": "Positive",
+            "Call Status": "Resolved"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: ACC-318"
+          ]
+        },
+        {
+          "sample_id": "call08",
+          "language": "hindi",
+          "latency_ms": 1448.6,
+          "pred": "Call Summary: Customer reported an unauthorized transaction of 12500 INR on account ACC-83019 dated 4821 INR. Agent blocked the transaction and blocked the card via the mobile banking app. Action Taken: Agent blocked the transaction and blocked the card. Next Steps: None Customer Sentiment: Neutral Call Status: Resolved",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized transaction of 12500 INR on account ACC-83019 dated 4821 INR. Agent blocked the transaction and blocked the card via the mobile banking app.",
+            "Action Taken": "Agent blocked the transaction and blocked the card.",
+            "Next Steps": "None",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Resolved"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: ACC-83019"
+          ]
+        },
+        {
+          "sample_id": "call09",
+          "language": "english",
+          "latency_ms": 1899.9,
+          "pred": "Call Summary: Customer inquired about a failed delivery attempt for order ORD-118204. The agent explained that the delivery attempt is pending because the delivery attempt was marked as delivered and escalated the case to the logistics team. Action Taken: Agent created ticket TKT-5502 and escalated the case to the logistics team. Next Steps: Logistics team to contact the customer within 2 working days. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer inquired about a failed delivery attempt for order ORD-118204. The agent explained that the delivery attempt is pending because the delivery attempt was marked as delivered and escalated the case to the logistics team.",
+            "Action Taken": "Agent created ticket TKT-5502 and escalated the case to the logistics team.",
+            "Next Steps": "Logistics team to contact the customer within 2 working days.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: ORD-118204, TKT-5502"
+          ]
+        },
+        {
+          "sample_id": "call10",
+          "language": "english",
+          "latency_ms": 1874.2,
+          "pred": "Call Summary: Customer requested a correction for a missing merchant name on their app for a cancelled booking. Agent created ticket TKT-SR-2044 and escalated the case to the ticketing team. Action Taken: Agent created ticket TKT-2044 and escalated the case to the ticketing team. Next Steps: Ticket team to investigate and contact the customer within 24 hours. Customer Sentiment: Neutral Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer requested a correction for a missing merchant name on their app for a cancelled booking. Agent created ticket TKT-SR-2044 and escalated the case to the ticketing team.",
+            "Action Taken": "Agent created ticket TKT-2044 and escalated the case to the ticketing team.",
+            "Next Steps": "Ticket team to investigate and contact the customer within 24 hours.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Escalated"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: TKT-2044, TKT-SR-2044"
+          ]
+        }
+      ]
+    },
+    "v4": {
+      "summary": {
+        "n": 10,
+        "schema_ok_pct": 100.0,
+        "loop_count": 0,
+        "corrupted_id_calls": 1,
+        "calls_with_any_warning": 2,
+        "latency_p50_ms": 1785.2,
+        "latency_mean_ms": 1838.9
+      },
+      "outputs": [
+        {
+          "sample_id": "call01",
+          "language": "english",
+          "latency_ms": 1591.8,
+          "pred": "Call Summary: Customer reported an unauthorized payment of 2,180 rupees on their account. Agent raised a payment-status request and escalated the issue to the biller. Action Taken: Agent raised a payment-status request and escalated the case to the biller. Next Steps: Biller to verify and send an update within 24 hours. Customer Sentiment: Neutral Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized payment of 2,180 rupees on their account. Agent raised a payment-status request and escalated the issue to the biller.",
+            "Action Taken": "Agent raised a payment-status request and escalated the case to the biller.",
+            "Next Steps": "Biller to verify and send an update within 24 hours.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Escalated"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call02",
+          "language": "hindi",
+          "latency_ms": 2083.6,
+          "pred": "Call Summary: Customer inquired about a missing item for order QC-731905. The agent explained that the customer must upload unboxing photos via the app to proceed with the replacement request. Action Taken: Agent reviewed the account and instructed the customer to upload unboxing photos via the app. Next Steps: Customer to upload unboxing photos in the app. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer inquired about a missing item for order QC-731905. The agent explained that the customer must upload unboxing photos via the app to proceed with the replacement request.",
+            "Action Taken": "Agent reviewed the account and instructed the customer to upload unboxing photos via the app.",
+            "Next Steps": "Customer to upload unboxing photos in the app.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call03",
+          "language": "english",
+          "latency_ms": 2503.9,
+          "pred": "Call Summary: Customer reported intermittent connection issues for account BN-40962 starting 6 to 8 PM. The agent explained that a service visit is pending because a technician needs to inspect the connection and call the customer back tomorrow. Action Taken: Agent created ticket BN-40962 and requested a service visit for tomorrow. Next Steps: Customer to check the connection and call the customer back tomorrow. Customer Sentiment: Negative Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported intermittent connection issues for account BN-40962 starting 6 to 8 PM. The agent explained that a service visit is pending because a technician needs to inspect the connection and call the customer back tomorrow.",
+            "Action Taken": "Agent created ticket BN-40962 and requested a service visit for tomorrow.",
+            "Next Steps": "Customer to check the connection and call the customer back tomorrow.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call04",
+          "language": "hindi",
+          "latency_ms": 1709.2,
+          "pred": "Call Summary: Customer reported receiving a missing replacement for order MP550218. Agent created ticket MC-19073 and escalated the case to the delivery partner for investigation. Action Taken: Agent created ticket MC-19073 and escalated the case to the delivery partner. Next Steps: Delivery partner to investigate and contact the customer within 24 to 48 hours. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer reported receiving a missing replacement for order MP550218. Agent created ticket MC-19073 and escalated the case to the delivery partner for investigation.",
+            "Action Taken": "Agent created ticket MC-19073 and escalated the case to the delivery partner.",
+            "Next Steps": "Delivery partner to investigate and contact the customer within 24 to 48 hours.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call05",
+          "language": "english",
+          "latency_ms": 1862.7,
+          "pred": "Call Summary: Customer reported that a prepaid recharge of 399 made on 9 October was deducted but not received. Agent created a manual status check under complaint MM-77104 and escalated the case to the recharge team. Action Taken: Agent created a manual status check under complaint MM-77104 and escalated the case to the recharge team. Next Steps: Recharge team to review and process the recharge within four hours. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer reported that a prepaid recharge of 399 made on 9 October was deducted but not received. Agent created a manual status check under complaint MM-77104 and escalated the case to the recharge team.",
+            "Action Taken": "Agent created a manual status check under complaint MM-77104 and escalated the case to the recharge team.",
+            "Next Steps": "Recharge team to review and process the recharge within four hours.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": [
+            "Date(s) not found in transcript: 9 Oct"
+          ]
+        },
+        {
+          "sample_id": "call06",
+          "language": "hindi",
+          "latency_ms": 1785.2,
+          "pred": "Call Summary: Customer disputed an extra charge of 436 INR on their cab ride on account CR-902144. Agent created ticket CRB-6018 and escalated the case to the billing team for verification. Action Taken: Agent created ticket CRB-6018 and escalated the case to the billing team. Next Steps: Billing team to verify and update the customer within two working days. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer disputed an extra charge of 436 INR on their cab ride on account CR-902144. Agent created ticket CRB-6018 and escalated the case to the billing team for verification.",
+            "Action Taken": "Agent created ticket CRB-6018 and escalated the case to the billing team.",
+            "Next Steps": "Billing team to verify and update the customer within two working days.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call07",
+          "language": "english",
+          "latency_ms": 1641.0,
+          "pred": "Call Summary: Customer reported that their live classes are loading for account linked to account LL-INC-318. The agent identified a service incident and created a ticket to investigate the issue. Action Taken: Agent created ticket LL-INC-318 and created a ticket. Next Steps: Agent to investigate the service incident and send a confirmation message. Customer Sentiment: Negative Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported that their live classes are loading for account linked to account LL-INC-318. The agent identified a service incident and created a ticket to investigate the issue.",
+            "Action Taken": "Agent created ticket LL-INC-318 and created a ticket.",
+            "Next Steps": "Agent to investigate the service incident and send a confirmation message.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call08",
+          "language": "hindi",
+          "latency_ms": 1601.1,
+          "pred": "Call Summary: Customer reported an unauthorized transaction of 12,500 INR on account ending 4821. Agent blocked the transaction and created ticket SB-83019 to track the issue within the mobile banking app. Action Taken: Agent blocked the transaction and created ticket SB-83019. Next Steps: Customer to confirm the transaction within 7 working days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized transaction of 12,500 INR on account ending 4821. Agent blocked the transaction and created ticket SB-83019 to track the issue within the mobile banking app.",
+            "Action Taken": "Agent blocked the transaction and created ticket SB-83019.",
+            "Next Steps": "Customer to confirm the transaction within 7 working days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call09",
+          "language": "english",
+          "latency_ms": 1959.8,
+          "pred": "Call Summary: Customer reported an unsuccessful delivery attempt for order HS-118204 placed on 4th floor. Agent explained that the delivery attempt was unsuccessful due to access restrictions and escalated the case to the logistics team for further investigation. Action Taken: Agent created ticket HSD-5502 and escalated the case to the logistics team. Next Steps: Logistics team to contact customer within one working day. Customer Sentiment: Negative Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unsuccessful delivery attempt for order HS-118204 placed on 4th floor. Agent explained that the delivery attempt was unsuccessful due to access restrictions and escalated the case to the logistics team for further investigation.",
+            "Action Taken": "Agent created ticket HSD-5502 and escalated the case to the logistics team.",
+            "Next Steps": "Logistics team to contact customer within one working day.",
+            "Customer Sentiment": "Negative",
+            "Call Status": "Escalated"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "call10",
+          "language": "english",
+          "latency_ms": 1651.1,
+          "pred": "Call Summary: Customer requested a correction for two additional travel tickets for account TE-660291. Agent created ticket T-SR-2044 and escalated the request to the ticketing team for correction. Action Taken: Agent created ticket T-SR-2044 and escalated the request to the ticketing team. Next Steps: Customer to confirm the correction within 24 hours. Customer Sentiment: Neutral Call Status: Escalated",
+          "pred_fields": {
+            "Call Summary": "Customer requested a correction for two additional travel tickets for account TE-660291. Agent created ticket T-SR-2044 and escalated the request to the ticketing team for correction.",
+            "Action Taken": "Agent created ticket T-SR-2044 and escalated the request to the ticketing team.",
+            "Next Steps": "Customer to confirm the correction within 24 hours.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Escalated"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: T-SR-2044"
+          ]
+        }
+      ]
+    }
+  },
+  "regression_calls_separate_not_counted": {
+    "v3": {
+      "summary": {
+        "n": 3,
+        "schema_ok_pct": 100.0,
+        "loop_count": 0,
+        "corrupted_id_calls": 1,
+        "calls_with_any_warning": 2,
+        "latency_p50_ms": 1621.2,
+        "latency_mean_ms": 1621.6
+      },
+      "outputs": [
+        {
+          "sample_id": "reg_001_shopkart_hi",
+          "language": "hindi",
+          "latency_ms": 1621.2,
+          "pred": "Call Summary: Customer reported a missing item for order ORD SK789456 which was expected on 13 June. Agent confirmed the refund was processed and requested the customer to provide an update within the next day. Action Taken: Agent verified the refund status and confirmed the refund status in the app. Next Steps: Customer to provide an update within 2 days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported a missing item for order ORD SK789456 which was expected on 13 June. Agent confirmed the refund was processed and requested the customer to provide an update within the next day.",
+            "Action Taken": "Agent verified the refund status and confirmed the refund status in the app.",
+            "Next Steps": "Customer to provide an update within 2 days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": [
+            "Date(s) not found in transcript: 13 Jun"
+          ]
+        },
+        {
+          "sample_id": "reg_002_fastnet_hinglish",
+          "language": "hinglish",
+          "latency_ms": 1567.6,
+          "pred": "Call Summary: Customer reported intermittent Wi-Fi drops since 24 hours for account ending in their broadband router. The issue was resolved after the customer restarted the router and the agent created a support ticket. Action Taken: Agent created a support ticket and created a support ticket. Next Steps: None Customer Sentiment: Neutral Call Status: Resolved",
+          "pred_fields": {
+            "Call Summary": "Customer reported intermittent Wi-Fi drops since 24 hours for account ending in their broadband router. The issue was resolved after the customer restarted the router and the agent created a support ticket.",
+            "Action Taken": "Agent created a support ticket and created a support ticket.",
+            "Next Steps": "None",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Resolved"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "reg_003_abcbank_en",
+          "language": "english",
+          "latency_ms": 1675.9,
+          "pred": "Call Summary: Customer reported an unauthorized transaction of 4500 rupees on account ACC Bank dated 3 to 5 working days. Agent identified a technical issue and created ticket TKT784521 to track the dispute. Action Taken: Agent created ticket TKT784521 and requested a complaint to the customer. Next Steps: Customer to provide an update within 3 to 5 working days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized transaction of 4500 rupees on account ACC Bank dated 3 to 5 working days. Agent identified a technical issue and created ticket TKT784521 to track the dispute.",
+            "Action Taken": "Agent created ticket TKT784521 and requested a complaint to the customer.",
+            "Next Steps": "Customer to provide an update within 3 to 5 working days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": [
+            "ID(s) not found in transcript: TKT784521"
+          ]
+        }
+      ]
+    },
+    "v4": {
+      "summary": {
+        "n": 3,
+        "schema_ok_pct": 100.0,
+        "loop_count": 0,
+        "corrupted_id_calls": 0,
+        "calls_with_any_warning": 0,
+        "latency_p50_ms": 1795.6,
+        "latency_mean_ms": 1764.6
+      },
+      "outputs": [
+        {
+          "sample_id": "reg_001_shopkart_hi",
+          "language": "hindi",
+          "latency_ms": 1795.6,
+          "pred": "Call Summary: Customer reported receiving a damaged item for order SK789456. The agent confirmed the recharge was due to a missing item and requested the customer to confirm the missing item. Action Taken: Agent verified the recharge and requested the customer to confirm the missing item. Next Steps: Customer to confirm the missing item in the app. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported receiving a damaged item for order SK789456. The agent confirmed the recharge was due to a missing item and requested the customer to confirm the missing item.",
+            "Action Taken": "Agent verified the recharge and requested the customer to confirm the missing item.",
+            "Next Steps": "Customer to confirm the missing item in the app.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "reg_002_fastnet_hinglish",
+          "language": "hinglish",
+          "latency_ms": 1819.3,
+          "pred": "Call Summary: Customer reported intermittent internet connectivity since 24 hours for account FN45219. Agent created ticket FN45219 and requested a technician to visit the router within 24 hours. Action Taken: Agent created ticket FN45219 and requested a technician to visit the router within 24 hours. Next Steps: Customer to visit the router within 24 hours. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported intermittent internet connectivity since 24 hours for account FN45219. Agent created ticket FN45219 and requested a technician to visit the router within 24 hours.",
+            "Action Taken": "Agent created ticket FN45219 and requested a technician to visit the router within 24 hours.",
+            "Next Steps": "Customer to visit the router within 24 hours.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        },
+        {
+          "sample_id": "reg_003_abcbank_en",
+          "language": "english",
+          "latency_ms": 1679.0,
+          "pred": "Call Summary: Customer reported an unauthorized transaction of 4,500 rupees made on 21 evening on account TXN784521. Agent confirmed the transaction is pending due to a technical issue and created ticket TXN784521. Action Taken: Agent verified the transaction and created ticket TXN784521. Next Steps: Customer to provide an update within 3 to 5 working days. Customer Sentiment: Neutral Call Status: Pending",
+          "pred_fields": {
+            "Call Summary": "Customer reported an unauthorized transaction of 4,500 rupees made on 21 evening on account TXN784521. Agent confirmed the transaction is pending due to a technical issue and created ticket TXN784521.",
+            "Action Taken": "Agent verified the transaction and created ticket TXN784521.",
+            "Next Steps": "Customer to provide an update within 3 to 5 working days.",
+            "Customer Sentiment": "Neutral",
+            "Call Status": "Pending"
+          },
+          "warnings": []
+        }
+      ]
+    }
+  }
+}

@@ -43,9 +43,10 @@ _FIELD_PATTERNS: dict[str, re.Pattern[str]] = {
 
 _CALL_STATUS_STOP_RE = re.compile(r"(Call Status:\s*(?:Resolved|Pending|Escalated))")
 _ID_RE = re.compile(
-    r"\b(?:ACC|ORD|POL|TKT|REQ|SR|REF|TXN|CMP|INV|CLAIM)-\d{4,12}\b"
-    r"|\*{4}\d{4}\b"
+    r"\b[A-Z]{1,5}(?:-[A-Z]{1,5})+-\d{3,12}\b"
+    r"|\b[A-Z]{2,5}-\d{3,12}\b"
     r"|\b[A-Z]{2,5}\d{4,10}\b"
+    r"|\*{4}\d{4}\b"
 )
 _AMOUNT_RE = re.compile(
     r"(?:₹|Rs\.?|INR)\s*([0-9][0-9,]{1,8}(?:\.\d{1,2})?)"
