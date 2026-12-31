@@ -88,7 +88,7 @@ Displayed directly below under **`"Check against the call"`** (pure Python stdli
 
 ```text
 CallScribe/
-├── app.py                   # Offline Streamlit app (extractive default + collapsed AI draft)
+├── app.py                   # Offline Streamlit app (AI summary first + "Check against the call")
 ├── configs/                 # Experiment, pruning, training, and export configs
 ├── data/                    # Small sample data only (large datasets are gitignored)
 ├── models/
@@ -101,7 +101,7 @@ CallScribe/
 ├── src/
 │   └── callscribe/          # Core package
 │       ├── __init__.py
-│       ├── extractive.py    # Zero-hallucination verbatim extractive summarizer (EN/HI/Hinglish)
+│       ├── extractive.py    # Verbatim details, quotes, and rule hints for "Check against the call"
 │       ├── inference.py     # Offline CTranslate2 int8 runner + grounding/loop flagger
 │       └── schema.py        # Canonical 5-field output schema and status rules
 ├── tests/                   # Automated tests (incl. 3 hand-typed calls + socket-blocked offline test)
