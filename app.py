@@ -70,13 +70,6 @@ meta_c3.metric("Output Fields", "5 Fields", "English")
 
 st.divider()
 
-mode_label = st.radio(
-    "Decoding Mode",
-    options=("Beam 4 (no penalty — recommended)", "Greedy (fastest)"),
-    horizontal=True,
-)
-mode_key = "beam4_no_penalty" if mode_label.startswith("Beam 4") else "greedy"
-
 uploaded = st.file_uploader("Upload transcript (.txt)", type=["txt"])
 default_text = ""
 if uploaded is not None:
@@ -106,7 +99,7 @@ if transcript.strip():
     else:
         summarizer = load_summarizer()
         with st.spinner("Generating AI summary on CPU..."):
-            ai_result = summarizer.summarize(transcript, mode=mode_key)
+            ai_result = summarizer.summarize(transcript, mode="beam4_no_penalty")
 
         r_c1, r_c2, r_c3 = st.columns(3)
         r_c1.markdown(f"**Call Status:** {_status_badge(ai_result.fields.get('Call Status', ''))}")

@@ -32,6 +32,7 @@ CallScribe runs **100% offline** in [app.py](app.py) (`streamlit run app.py`) an
 Displayed immediately at the top under **`"AI summary (fine-tuned mT5-small) - verify before saving"`**:
 - **5-field English notes** (`Call Summary`, `Action Taken`, `Next Steps`, `Customer Sentiment`, `Call Status`), generated on CPU by our pruned `google/mt5-small` (32,000 tokens) fine-tuned on T4 GPU and quantized with **CTranslate2 (`int8`)** (`78.64 MB`, `< 100,000,000` bytes).
 - Stops cleanly after the `Call Status` value; reports real inference latency and model folder size.
+- Always uses **beam 4 with no penalties** (`beam4_no_penalty`): beam 4 gave better sentiment, ID and amount accuracy and fewer loops than greedy on validation, at higher latency and slightly lower status accuracy. (`greedy` is kept only in the evaluation scripts and reports.)
 
 ### From Deterministic Rules (`src/callscribe/extractive.py` + grounding checks)
 Displayed directly below under **`"Check against the call"`** (pure Python stdlib, `< 2 ms`, never paraphrased or translated):

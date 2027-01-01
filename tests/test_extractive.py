@@ -171,5 +171,8 @@ def test_app_shows_ai_summary_and_check_against_the_call() -> None:
     check_idx = src.index("Check against the call")
     assert ai_idx < check_idx
     assert "summarize_extractive(transcript)" in src
-    assert "summarizer.summarize(transcript" in src
+    assert 'summarizer.summarize(transcript, mode="beam4_no_penalty")' in src
+    assert "st.radio" not in src
+    assert "Decoding Mode" not in src
+    assert "greedy" not in src.lower()
     assert "please confirm" in src.lower()

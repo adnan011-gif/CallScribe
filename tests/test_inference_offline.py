@@ -184,7 +184,7 @@ def test_real_inference_runs_completely_offline_with_sockets_blocked(monkeypatch
         "Agent: I have created ticket TKT-11223344 and handed it over to the logistics team. They will update you within 48 hours.\n"
         "Customer: Okay, thank you."
     )
-    res = summarizer.summarize(tx, mode="greedy")
+    res = summarizer.summarize(tx, mode="beam4_no_penalty")
     assert res.model_size_bytes < 100_000_000
     assert res.latency_ms > 0
     assert list(res.fields.keys()) == list(OUTPUT_FIELDS)
